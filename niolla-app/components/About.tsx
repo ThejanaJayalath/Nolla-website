@@ -11,13 +11,8 @@ const values = [
 
 export default function About() {
   return (
-    <section id="about" style={{ background:"var(--bg)", padding:"120px 60px", position:"relative", zIndex:1 }}>
-      {/* bg glow */}
-      <div style={{ position:"absolute", width:500, height:500, borderRadius:"50%",
-        background:"radial-gradient(circle,rgba(100,255,218,0.04) 0%,transparent 70%)",
-        top:"10%", right:"5%", pointerEvents:"none" }} />
-
-      <div style={{ maxWidth:1160, margin:"0 auto" }}>
+    <section id="about" style={{ background:"var(--bg2)", padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", position:"relative", zIndex:1, overflow:"hidden" }}>
+      <div style={{ maxWidth:"var(--max-w)", margin:"0 auto", position:"relative", zIndex:1 }}>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:72, alignItems:"center" }} className="about-grid">
 
           {/* Left */}
@@ -61,7 +56,7 @@ export default function About() {
                 textDecoration:"none", border:"2px solid var(--accent)",
                 transition:"all .3s",
               }}
-              onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.boxShadow = "0 0 30px rgba(100,255,218,0.3)"; (e.currentTarget as HTMLAnchorElement).style.transform = "translateY(-2px)"; }}
+              onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.boxShadow = "0 0 30px rgba(255,255,255,0.3)"; (e.currentTarget as HTMLAnchorElement).style.transform = "translateY(-2px)"; }}
               onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.boxShadow = "none"; (e.currentTarget as HTMLAnchorElement).style.transform = "none"; }}
             >
               Start a Project
@@ -80,7 +75,7 @@ export default function About() {
               <div style={{ display:"flex", flexDirection:"column", gap:22 }}>
                 {values.map(v => (
                   <div key={v.title} style={{ display:"flex", gap:16, alignItems:"flex-start" }}>
-                    <div style={{ width:38, height:38, flexShrink:0, background:"rgba(100,255,218,0.07)",
+                    <div style={{ width:38, height:38, flexShrink:0, background:"rgba(255,255,255,0.07)",
                       borderRadius:8, display:"flex", alignItems:"center", justifyContent:"center",
                       fontSize:16, marginTop:2 }}>
                       {v.icon}

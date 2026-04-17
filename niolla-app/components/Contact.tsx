@@ -35,13 +35,13 @@ export default function Contact() {
     borderRadius:7, padding:"12px 14px", fontSize:13,
     color:"var(--t1)", fontFamily:"var(--font-inter)", outline:"none",
     transition:"border-color .3s, box-shadow .3s",
-    boxShadow: focused === key ? "0 0 0 3px rgba(100,255,218,0.08)" : errors[key] ? "0 0 0 3px rgba(255,77,109,0.1)" : "none",
+    boxShadow: focused === key ? "0 0 0 3px rgba(255,255,255,0.08)" : errors[key] ? "0 0 0 3px rgba(255,77,109,0.1)" : "none",
     WebkitAppearance: "none" as const,
   });
 
   return (
-    <section id="contact" style={{ background:"var(--bg2)", padding:"120px 60px", position:"relative", zIndex:1 }}>
-      <div style={{ maxWidth:1160, margin:"0 auto" }}>
+    <section id="contact" style={{ background:"var(--bg2)", padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", position:"relative", zIndex:1, overflow:"hidden" }}>
+      <div style={{ maxWidth:"var(--max-w)", margin:"0 auto", position:"relative", zIndex:1 }}>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:72, alignItems:"start" }} className="contact-grid">
 
           {/* Left */}
@@ -65,7 +65,7 @@ export default function Contact() {
             ].map(d => (
               <div key={d.label} style={{ display:"flex", alignItems:"center", gap:16, marginBottom:18 }}>
                 <div style={{ width:44, height:44, flexShrink:0,
-                  background:"rgba(100,255,218,0.07)", border:"1px solid var(--border)",
+                  background:"rgba(255,255,255,0.07)", border:"1px solid var(--border)",
                   borderRadius:8, display:"flex", alignItems:"center", justifyContent:"center", fontSize:16 }}>
                   {d.icon}
                 </div>
@@ -142,7 +142,7 @@ export default function Contact() {
                         letterSpacing:1, textTransform:"uppercase", display:"flex",
                         alignItems:"center", justifyContent:"center", gap:9,
                         transition:"all .3s", fontFamily:"var(--font-inter)" }}
-                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 0 32px rgba(100,255,218,0.35)"; (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 0 32px rgba(255,255,255,0.35)"; (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; }}
                       onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = "none"; (e.currentTarget as HTMLButtonElement).style.transform = "none"; }}
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -153,7 +153,7 @@ export default function Contact() {
                   <motion.div key="success" initial={{ opacity:0, scale:.96 }} animate={{ opacity:1, scale:1, transition:{duration:.5} }}
                     style={{ textAlign:"center", padding:"40px 20px" }}>
                     <div style={{ width:80, height:80, borderRadius:"50%",
-                      background:"rgba(100,255,218,0.08)", border:"1px solid var(--accent)",
+                      background:"rgba(255,255,255,0.08)", border:"1px solid var(--accent)",
                       display:"flex", alignItems:"center", justifyContent:"center",
                       margin:"0 auto 24px", fontSize:32 }}>
                       ✓

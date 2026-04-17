@@ -37,7 +37,7 @@ export default function Footer() {
                     display:"flex", alignItems:"center", justifyContent:"center",
                     color:"var(--t3)", textDecoration:"none", fontSize:11, fontWeight:700,
                     transition:"all .3s", fontFamily:"monospace" }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.borderColor = "var(--accent)"; (e.currentTarget as HTMLAnchorElement).style.color = "var(--accent)"; (e.currentTarget as HTMLAnchorElement).style.background = "rgba(100,255,218,0.07)"; }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.borderColor = "var(--accent)"; (e.currentTarget as HTMLAnchorElement).style.color = "var(--accent)"; (e.currentTarget as HTMLAnchorElement).style.background = "rgba(255,255,255,0.07)"; }}
                   onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.borderColor = "var(--border)"; (e.currentTarget as HTMLAnchorElement).style.color = "var(--t3)"; (e.currentTarget as HTMLAnchorElement).style.background = "var(--bg2)"; }}
                 >
                   {s.icon}
@@ -97,7 +97,7 @@ export default function Footer() {
                   borderRadius:6, padding:"10px 14px", cursor:"none", fontSize:12,
                   fontWeight:700, fontFamily:"var(--font-inter)", whiteSpace:"nowrap",
                   transition:"box-shadow .3s" }}
-                onMouseEnter={e => ((e.target as HTMLElement).style.boxShadow = "0 0 18px rgba(100,255,218,0.3)")}
+                onMouseEnter={e => ((e.target as HTMLElement).style.boxShadow = "0 0 18px rgba(255,255,255,0.3)")}
                 onMouseLeave={e => ((e.target as HTMLElement).style.boxShadow = "none")}
               >
                 Subscribe

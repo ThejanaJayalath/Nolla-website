@@ -21,8 +21,8 @@ const tech = [
 
 export default function TechStack() {
   return (
-    <section id="tech" style={{ background:"var(--bg2)", padding:"80px 60px", position:"relative", zIndex:1 }}>
-      <div style={{ maxWidth:1160, margin:"0 auto", textAlign:"center" }}>
+    <section id="tech" style={{ background:"var(--bg)", padding:"clamp(70px,10vw,110px) clamp(24px,5vw,80px)", position:"relative", zIndex:1, overflow:"hidden" }}>
+      <div style={{ maxWidth:"var(--max-w)", margin:"0 auto", textAlign:"center", position:"relative", zIndex:1 }}>
         <Reveal>
           <div style={{ width:36, height:2, background:"var(--accent)", margin:"0 auto 12px" }} />
           <span style={{ display:"block", fontSize:10, letterSpacing:4, textTransform:"uppercase",
@@ -51,7 +51,7 @@ function TechItem({ t, i }: { t: { label: string; icon: string }; i: number }) {
       onMouseLeave={() => setHov(false)}
       style={{
         display:"flex", alignItems:"center", gap:9,
-        background: hov ? "rgba(100,255,218,0.07)" : "var(--card)",
+        background: hov ? "rgba(255,255,255,0.07)" : "var(--card)",
         border: `1px solid ${hov ? "var(--accent)" : "var(--border)"}`,
         borderRadius:8, padding:"11px 18px",
         fontSize:13, color: hov ? "var(--accent)" : "var(--t2)", fontWeight:500,

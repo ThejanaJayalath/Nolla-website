@@ -1,47 +1,88 @@
 @import "tailwindcss";
 
+/* ─── Design Tokens ──────────────────────────────────────────────────────── */
 :root {
-  --bg:      #0A192F;
-  --bg2:     #112240;
-  --bg3:     #172a45;
-  --card:    #162945;
-  --accent:  #64FFDA;
-  --accent2: #7928CA;
-  --t1:      #E6F1FF;
-  --t2:      #CCD6F6;
-  --t3:      #8892B0;
-  --border:  rgba(100, 255, 218, 0.12);
-  --adim:    rgba(100, 255, 218, 0.07);
-  --aglow:   rgba(100, 255, 218, 0.28);
+  /* brand colours — black / white / gray */
+  --bg:      #080808;
+  --bg2:     #101010;
+  --bg3:     #181818;
+  --card:    #131313;
+  --accent:  #FFFFFF;
+  --accent2: #888888;
+  --t1:      #FFFFFF;
+  --t2:      #AAAAAA;
+  --t3:      #666666;
+  --border:  rgba(255, 255, 255, 0.08);
+  --adim:    rgba(255, 255, 255, 0.04);
+  --aglow:   rgba(255, 255, 255, 0.18);
+
+  /* motion */
+  --ease:    cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.76, 0, 0.24, 1);
+  --dur-fast: 0.3s;
+  --dur-med:  0.6s;
+  --dur-slow: 1.0s;
+
+  /* layout */
+  --header-h: 72px;
+  --max-w: 1160px;
 }
+
+/* ─── Base ───────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html { scroll-behavior: smooth; }
 
 body {
   background-color: var(--bg);
   color: var(--t3);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-inter), 'Inter', sans-serif;
   overflow-x: hidden;
   cursor: none;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* dot-grid background */
+/* ─── Dot-grid background ────────────────────────────────────────────────── */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
-  background-image: radial-gradient(rgba(100,255,218,0.07) 1px, transparent 1px);
-  background-size: 38px 38px;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 42px 42px;
   pointer-events: none;
   z-index: 0;
 }
 
-::-webkit-scrollbar { width: 5px; }
+/* ─── Noise texture overlay ─────────────────────────────────────────────── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── Scrollbar ──────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: rgba(100,255,218,0.2); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(100,255,218,0.4); }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.35); }
 
-::selection { background: rgba(100,255,218,0.18); color: var(--t1); }
+/* ─── Selection ──────────────────────────────────────────────────────────── */
+::selection { background: rgba(255, 255, 255, 0.15); color: var(--t1); }
 
-/* cursor */
+/* ─── Cursor ─────────────────────────────────────────────────────────────── */
 @media (hover: none) { body { cursor: auto; } }
+
+/* ─── Shared reveal keyframes ────────────────────────────────────────────── */
+@keyframes blink      { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.35;transform:scale(.65)} }
+@keyframes glowFloat  { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(18px,-18px) scale(1.09)} }
+@keyframes lineSlide  { 0%{left:-100%} 100%{left:110%} }
+@keyframes spinSlow   { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes shimmer    { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+@keyframes pulseRing  { 0%{transform:scale(1);opacity:.5} 100%{transform:scale(1.8);opacity:0} }
+
+/* ─── Global section helper ──────────────────────────────────────────────── */
+section { position: relative; z-index: 1; }
