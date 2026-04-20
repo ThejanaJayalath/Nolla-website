@@ -4,7 +4,8 @@
  *
  *  scatter  →  8 000 particles drifting across the full viewport (hidden behind preloader)
  *  converge →  particles stream from scatter → NIOLLA logo shape as curtain opens
- *  live     →  logo breathes with a z-wave, gentle parallax tilt on mouse
+ *  live     →  logo ↔ scatter (scroll), then stats grid, then same dots spiral
+ *             inside the #portfolio screen rect (Our Work)
  *
  * Target positions are sampled from the logo PNG at runtime using a canvas.
  * Fallback: mathematical diamond outline if the image hasn't loaded.
@@ -14,10 +15,11 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { particlePhase } from "@/lib/particlePhase";
 import type { Phase } from "@/lib/particlePhase";
+import { getPortfolioSpiralBlend, setPortfolioSpiralBlend } from "@/lib/sectionScroll";
 
 /* ── config ──────────────────────────────────────────────────────────── */
 const COUNT        = 4_000;
-const LOGO_X       = 2.2;    // world-space X centre of logo (right of screen)
+const LOGO_X       = 3.0;    // world-space X centre of logo (pushed further right)
 const LOGO_SCALE   = 2.5;    // half-size of logo in world units
 const CONVERGE_DUR = 1.7;    // seconds for convergence movement
 const MAX_DELAY    = 0.55;   // per-particle stagger max delay (seconds)
@@ -158,6 +160,9 @@ async function sampleLogo(url: string, count: number): Promise<Float32Array> {
   });
 }
 
+/* stats / portfolio spiral share the same lattice indexing */
+const STATS_GRID_COLS = 72;
+
 /* ── uniform dot grid ────────────────────────────────────────────────── */
 /**
  * Arranges all particles into a perfectly even rectangular grid that covers
@@ -170,20 +175,58 @@ function generateGrid(count: number): Float32Array {
   /* viewport at z=0 with camera at (0,0,8) fov 48 and 16:9 aspect:
        width ≈ 14.2 wu   height ≈ 7.12 wu
      Target ~25px between dots at 1080p → ≈ 0.22 wu spacing            */
-  const COLS = 72;
-  const ROWS = Math.ceil(count / COLS);
+  const ROWS = Math.ceil(count / STATS_GRID_COLS);
   const W    = 14.4;  // world-unit span (slightly wider than viewport)
   const H    =  7.4;
 
   const pos = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    const c = i % COLS;
-    const r = Math.floor(i / COLS);
-    pos[i * 3]     = -W / 2 + (c + 0.5) * (W / COLS);
+    const c = i % STATS_GRID_COLS;
+    const r = Math.floor(i / STATS_GRID_COLS);
+    pos[i * 3]     = -W / 2 + (c + 0.5) * (W / STATS_GRID_COLS);
     pos[i * 3 + 1] =  H / 2 - (r + 0.5) * (H / ROWS);
     pos[i * 3 + 2] = 0;
   }
   return pos;
+}
+
+/* z=0 plane + temps — screen → world for portfolio spiral in DOM rect */
+const Z0_PLANE = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const _btA = new THREE.Vector3();
+const _btB = new THREE.Vector3();
+const _cTL = new THREE.Vector3();
+const _cTR = new THREE.Vector3();
+const _cBL = new THREE.Vector3();
+const _cBR = new THREE.Vector3();
+const _spiralW = new THREE.Vector3();
+
+function clientToWorldZ0(
+  cam: THREE.PerspectiveCamera,
+  clientX: number,
+  clientY: number,
+  vw: number,
+  vh: number,
+  rc: THREE.Raycaster,
+  out: THREE.Vector3,
+): boolean {
+  const ndcX = (clientX / vw) * 2 - 1;
+  const ndcY = -(clientY / vh) * 2 + 1;
+  rc.setFromCamera(new THREE.Vector2(ndcX, ndcY), cam);
+  return rc.ray.intersectPlane(Z0_PLANE, out) !== null;
+}
+
+function bilinearQuad(
+  tl: THREE.Vector3,
+  tr: THREE.Vector3,
+  bl: THREE.Vector3,
+  br: THREE.Vector3,
+  u: number,
+  v: number,
+  out: THREE.Vector3,
+) {
+  _btA.lerpVectors(tl, tr, u);
+  _btB.lerpVectors(bl, br, u);
+  out.lerpVectors(_btA, _btB, v);
 }
 
 /* ── easing ──────────────────────────────────────────────────────────── */
@@ -225,6 +268,20 @@ function Scene() {
   const logoBaseRef    = useRef<Float32Array | null>(null);
   const statsBaseRef   = useRef<Float32Array | null>(null);
   const justWentLive   = useRef(false);
+  const raycasterRef   = useRef(new THREE.Raycaster());
+
+  /* same (u,v) cell as stats grid — reused for spiral layout over #portfolio */
+  const cellUV = useMemo(() => {
+    const arr = new Float32Array(COUNT * 2);
+    const rowCount = Math.ceil(COUNT / STATS_GRID_COLS);
+    for (let i = 0; i < COUNT; i++) {
+      const c = i % STATS_GRID_COLS;
+      const r = Math.floor(i / STATS_GRID_COLS);
+      arr[i * 2]     = (c + 0.5) / STATS_GRID_COLS;
+      arr[i * 2 + 1] = (r + 0.5) / rowCount;
+    }
+    return arr;
+  }, []);
 
   /* scatter positions + stagger delays — computed once */
   const data = useMemo(() => {
@@ -293,10 +350,24 @@ function Scene() {
         const raw2 = (window.innerHeight * 0.7 - rect.top) / (window.innerHeight * 0.5);
         statsProg.current = Math.min(Math.max(raw2, 0), 1);
       }
+
+      /* stats grid → spiral-wave field (handoff into Our Work canvas) */
+      const portEl = document.getElementById("portfolio");
+      if (portEl) {
+        const rect = portEl.getBoundingClientRect();
+        /* ramps as portfolio rises into view — overlaps tail of stats formation */
+        const raw3 =
+          (window.innerHeight * 0.78 - rect.top) / (window.innerHeight * 0.52);
+        setPortfolioSpiralBlend(Math.min(Math.max(raw3, 0), 1));
+      } else {
+        setPortfolioSpiralBlend(0);
+      }
     };
 
     window.addEventListener("mousemove", onMouse);
     window.addEventListener("scroll",    onScroll, { passive: true });
+    onScroll();
+
     return () => {
       unsub();
       window.removeEventListener("mousemove", onMouse);
@@ -305,7 +376,7 @@ function Scene() {
   }, []);
 
   /* ── main render loop ────────────────────────────────────────────── */
-  useFrame(({ clock, size }) => {
+  useFrame(({ clock, size, camera, gl }) => {
     const t     = clock.getElapsedTime();
     const phase = phaseRef.current;
     const { scatterPos, delays, velocity } = data;
@@ -380,7 +451,30 @@ function Scene() {
       const sp2  = statsProg.current;
       const spe2 = sp2 * sp2 * (3 - 2 * sp2);       // scatter → stats numbers
 
+      const sp3 = getPortfolioSpiralBlend();
+      const spe3 = sp3 * sp3 * (3 - 2 * sp3);      // stats grid → spiral (scroll)
+
       const statsBase = statsBaseRef.current;
+
+      const vw = gl.domElement.clientWidth || size.width;
+      const vh = gl.domElement.clientHeight || size.height;
+      const cam = camera as THREE.PerspectiveCamera;
+      const rc  = raycasterRef.current;
+
+      let portfolioCornersOk = false;
+      if (spe3 > 0.001 && spe2 > 0 && statsBase && vw > 8 && vh > 8) {
+        const pel = document.getElementById("portfolio");
+        if (pel) {
+          const rect = pel.getBoundingClientRect();
+          if (rect.width > 8 && rect.height > 8) {
+            portfolioCornersOk =
+              clientToWorldZ0(cam, rect.left, rect.top, vw, vh, rc, _cTL) &&
+              clientToWorldZ0(cam, rect.right, rect.top, vw, vh, rc, _cTR) &&
+              clientToWorldZ0(cam, rect.left, rect.bottom, vw, vh, rc, _cBL) &&
+              clientToWorldZ0(cam, rect.right, rect.bottom, vw, vh, rc, _cBR);
+          }
+        }
+      }
 
       /* mouse → world space (for cursor repulsion on logo) */
       const aspect = size.width / size.height;
@@ -402,13 +496,81 @@ function Scene() {
         const sz = scatterPos[i3 + 2];
 
         let targetX: number, targetY: number, targetZ: number;
+        let tubeBoost = 0;
 
         if (spe2 > 0 && statsBase) {
           /* ── converge scatter → stats numbers ── */
           const nx = statsBase[i3], ny = statsBase[i3 + 1];
-          targetX = scatterPos[i3]     + (nx - scatterPos[i3])     * spe2;
-          targetY = scatterPos[i3 + 1] + (ny - scatterPos[i3 + 1]) * spe2;
+          const statsX = scatterPos[i3]     + (nx - scatterPos[i3])     * spe2;
+          const statsY = scatterPos[i3 + 1] + (ny - scatterPos[i3 + 1]) * spe2;
           targetZ = 0;
+
+          let tx = statsX;
+          let ty = statsY;
+
+          /* ── same dots → spiral + hole inside #portfolio screen rect ── */
+          if (spe3 > 0.001 && portfolioCornersOk) {
+            const bu = cellUV[i * 2];
+            const bv = cellUV[i * 2 + 1];
+            let dx0 = bu - 0.5;
+            let dy0 = bv - 0.5;
+            let rNorm = Math.hypot(dx0, dy0) * 2.05;
+            const be = spe3;
+
+            const holeR = 0.112 * be;
+            if (holeR > 0.008 && rNorm < holeR * 0.95) {
+              const s = (holeR * 0.98) / (rNorm + 1e-5);
+              dx0 *= s;
+              dy0 *= s;
+              rNorm = Math.hypot(dx0, dy0) * 2.05;
+            }
+
+            const ang = Math.atan2(dy0, dx0 + 1e-8);
+            const seed = delays[i] * 2;
+            /* tube-like vortex: wide mouth + tight throat + entry sweep */
+            const rad0 = Math.hypot(dx0, dy0);
+            const swirl = be * (1.85 / (rNorm + 0.28) + 0.26 * rNorm);
+            const theta = ang + swirl + t * 0.55 + seed * 0.12;
+
+            let rad = rad0 * (0.90 + 0.10 * Math.sqrt(Math.max(rad0, 0)));
+            const throat = 0.052 + 0.038 * be;
+            if (rad < throat) rad = throat;
+
+            let sxN = Math.cos(theta) * rad;
+            let syN = Math.sin(theta) * rad;
+
+            const sweep = 0.22 * be * Math.max(0, 1 - rad * 1.35);
+            sxN += sweep;
+            syN -= sweep * 0.62;
+
+            const inv = 1 / (Math.hypot(sxN, syN) + 1e-5);
+            const ux = sxN * inv;
+            const uy = syN * inv;
+            const px = -uy;
+            const py = ux;
+
+            const ringWave =
+              Math.sin(theta * 3.2 - t * 2.0 + seed) *
+              (0.014 + 0.026 * Math.max(0, 1 - rad * 1.25)) *
+              be;
+            const flowWave =
+              Math.sin(rNorm * 3.1 - t * 2.6 + seed * 0.8) * 0.015 * be;
+
+            let u = 0.5 + sxN + px * ringWave + ux * flowWave;
+            let v = 0.5 + syN + py * ringWave + uy * flowWave;
+            u = Math.min(1, Math.max(0, u));
+            v = Math.min(1, Math.max(0, v));
+
+            const armFocus = 0.5 + 0.5 * Math.cos(theta - 0.8);
+            tubeBoost = be * (0.06 + 0.32 * Math.max(0, 1 - rad * 1.2) * armFocus);
+
+            bilinearQuad(_cTL, _cTR, _cBL, _cBR, u, v, _spiralW);
+            tx = statsX + (_spiralW.x - statsX) * spe3;
+            ty = statsY + (_spiralW.y - statsY) * spe3;
+          }
+
+          targetX = tx;
+          targetY = ty;
         } else {
           /* ── logo ←→ scatter (hero scroll) ── */
           targetX = lx + (sx - lx) * spe;
@@ -452,7 +614,9 @@ function Scene() {
         const gridB = 0.42;
 
         if (spe2 > 0) {
-          bArr[i] = scatterB * (1 - spe2) + gridB * spe2;
+          const gridPulse =
+            spe3 > 0 ? Math.sin(t * 2.2 + i * 0.02) * 0.09 * spe3 : 0;
+          bArr[i] = scatterB * (1 - spe2) + (gridB + gridPulse + tubeBoost) * spe2;
         } else {
           bArr[i] = logoB * (1 - spe) + scatterB * spe;
         }

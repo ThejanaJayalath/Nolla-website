@@ -161,6 +161,8 @@ const services = [
   },
 ];
 
+const SERVICE_CARD_HEIGHT = 700;
+
 /* ── Syntax colouring — lightweight, no deps ─────────────────────────────── */
 function highlightLine(line: string): React.ReactNode {
   if (line.startsWith("//") || line.startsWith("#")) {
@@ -292,7 +294,7 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
             backdropFilter: "blur(12px)",
             boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
             display: "flex", flexDirection: "column",
-            height: 340,
+            height: SERVICE_CARD_HEIGHT,
             transition: "border-color .3s, box-shadow .3s",
           }}
           onMouseMove={e => {
@@ -455,7 +457,7 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
         onMouseEnter={() => setShowInfo(true)}
         onMouseLeave={() => setShowInfo(false)}
         style={{
-          borderRadius: 10, overflow: "hidden", height: 340,
+          borderRadius: 10, overflow: "hidden", height: SERVICE_CARD_HEIGHT,
           border: "1px solid rgba(255,255,255,0.14)",
           position: "relative", cursor: "none",
           boxShadow: "0 28px 70px rgba(0,0,0,0.7)",
@@ -562,11 +564,11 @@ export default function Services() {
       style={{
         /* transparent so scattered particles show through from fixed canvas */
         background: "transparent",
-        padding: "clamp(80px,12vw,140px) clamp(24px,5vw,80px)",
+        padding: "clamp(80px,12vw,140px) clamp(12px,2vw,24px)",
         overflow: "hidden",
       }}
     >
-      <div style={{ maxWidth: "var(--max-w)", margin: "0 auto", position: "relative", zIndex: 1 }}>
+      <div style={{ maxWidth: "min(1700px, 100%)", margin: "0 auto", position: "relative", zIndex: 1 }}>
 
         <Reveal direction="clip">
           <SectionLabel label="What We Build" />
@@ -585,7 +587,7 @@ export default function Services() {
         </Reveal>
 
         <div className="srv-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20 }}>
-          {services.map((s, i) => <IDECard key={s.num} s={s} i={i} />)}
+          {services.slice(0, 3).map((s, i) => <IDECard key={s.num} s={s} i={i} />)}
         </div>
       </div>
 

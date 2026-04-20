@@ -18,8 +18,8 @@ export default function Home() {
   return (
     <>
       {/* Global particle canvas — z-index: 0, behind all content.
-          Visible through the hero (transparent bg).
-          Covered by sections with solid backgrounds.
+          Visible through transparent sections (hero, services, stats, portfolio).
+          Covered by sections with solid backgrounds (trust bar, cards, etc.).
           Covered by the preloader (z-index: 99999) during loading. */}
       <ParticleSystem />
 

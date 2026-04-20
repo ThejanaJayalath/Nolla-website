@@ -187,18 +187,20 @@ function PortCard({ p, delay }: { p: typeof projects[0]; delay: number }) {
 /* ── Section ─────────────────────────────────────────────────────────────── */
 export default function Portfolio() {
   return (
-    <section id="portfolio" style={{ background:"var(--bg)", padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", overflow:"hidden" }}>
+    <section id="portfolio" style={{ position:"relative", background:"transparent", padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", overflow:"hidden" }}>
       <div style={{ maxWidth:"var(--max-w)", margin:"0 auto", position:"relative", zIndex:1 }}>
 
         <Reveal direction="clip">
           <SectionLabel label="Our Work" />
           <h2 style={{ fontFamily:"var(--font-outfit)",
             fontSize:"clamp(28px,4vw,52px)", fontWeight:900,
-            color:"var(--t1)", letterSpacing:-2, marginBottom:14 }}>
+            color:"var(--t1)", letterSpacing:-2, marginBottom:14,
+            textShadow:"0 2px 4px rgba(0,0,0,0.92), 0 10px 48px rgba(0,0,0,0.55)" }}>
             Proven Results,{" "}
             <span style={{ color:"var(--accent)" }}>Real Impact</span>
           </h2>
-          <p style={{ fontSize:15, color:"var(--t3)", maxWidth:560, lineHeight:1.8, marginBottom:64 }}>
+          <p style={{ fontSize:15, color:"var(--t3)", maxWidth:560, lineHeight:1.8, marginBottom:64,
+            textShadow:"0 1px 3px rgba(0,0,0,0.9), 0 6px 36px rgba(0,0,0,0.5)" }}>
             A glimpse of the systems we&apos;ve shipped — each solving a critical
             business problem at scale.
           </p>
