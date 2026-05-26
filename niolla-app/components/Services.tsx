@@ -6,32 +6,94 @@ import Reveal from "./Reveal";
 const services = [
   {
     num: "01",
-    title: "ERP Systems",
-    filename: "erp-engine.ts",
+    title: "NDE — Niolla Distributed Engine",
+    filename: "nde-engine.ts",
     lang: "TypeScript",
     color: ["#1a1a2e", "#16213e"],
-    previewLabel: "ERP Dashboard",
+    previewLabel: "NDE Platform",
+    video: "/NDE.mp4",
+    demoUrl: "https://nde.niolla.tech/login",
+    videoTheme: {
+      primary:     "#c8921a",
+      dim:         "rgba(200,146,26,0.45)",
+      glow:        "rgba(200,146,26,0.18)",
+      hover:       "rgba(200,146,26,0.12)",
+      textOnBtn:   "#0c0700",
+      gradient:    "linear-gradient(135deg,#c8921a 0%,#e8ab22 50%,#c8921a 100%)",
+      btnGlow:     "rgba(200,146,26,0.25)",
+      btnGlowHov:  "rgba(200,146,26,0.55)",
+      borderClr:   "rgba(200,146,26,0.15)",
+      headerBg:    "rgba(200,146,26,0.03)",
+      eyebrow:     "rgba(200,146,26,0.45)",
+    },
     code: [
-      "import { Module } from '@niolla/core'",
-      "import { HRModule, FinanceModule } from './modules'",
+      "import { NDECore } from '@niolla/nde'",
+      "import { HRModule, FinanceModule,",
+      "         InventoryModule } from './modules'",
       "",
-      "export class ERPEngine {",
-      "  private modules: Module[] = []",
+      "export class NiollaDistributedEngine {",
+      "  private nodes: NDECore[] = []",
       "",
-      "  async init(config: ERPConfig) {",
-      "    this.modules = await Promise.all([",
-      "      HRModule.boot(config.hr),",
-      "      FinanceModule.boot(config.fin),",
+      "  async bootstrap(cfg: NDEConfig) {",
+      "    this.nodes = await NDECore.cluster([",
+      "      HRModule.init(cfg.hr),",
+      "      FinanceModule.init(cfg.fin),",
+      "      InventoryModule.init(cfg.inv),",
       "    ])",
       "    return this",
       "  }",
       "}",
     ],
     stack: ["Node.js", "TypeScript", "PostgreSQL", "Redis"],
-    points: ["Multi-tenant architecture", "Real-time analytics", "Cloud-ready deployment", "Unified HR & Finance"],
+    points: ["Distributed architecture", "Real-time analytics", "Cloud-ready deployment", "Unified HR & Finance"],
   },
   {
     num: "02",
+    title: "NDM — Niolla Device Management",
+    filename: "ndm-engine.ts",
+    lang: "TypeScript",
+    color: ["#1a0a2e", "#200a3e"],
+    previewLabel: "NDM Platform",
+    video: "/NDM.mp4",
+    demoUrl: "https://ndm.niolla.tech/login",
+    videoTheme: {
+      primary:     "#9b35d6",
+      dim:         "rgba(155,53,214,0.45)",
+      glow:        "rgba(155,53,214,0.18)",
+      hover:       "rgba(155,53,214,0.12)",
+      textOnBtn:   "#ffffff",
+      gradient:    "linear-gradient(135deg,#7a1fb8 0%,#b040f0 50%,#7a1fb8 100%)",
+      btnGlow:     "rgba(155,53,214,0.25)",
+      btnGlowHov:  "rgba(155,53,214,0.55)",
+      borderClr:   "rgba(155,53,214,0.15)",
+      headerBg:    "rgba(155,53,214,0.04)",
+      eyebrow:     "rgba(155,53,214,0.5)",
+    },
+    code: [
+      "import { DeviceRegistry } from '@niolla/ndm'",
+      "import { HeartbeatMonitor,",
+      "         OTAManager } from './core'",
+      "",
+      "export class NiollaDeviceEngine {",
+      "  private reg = new DeviceRegistry()",
+      "",
+      "  async enroll(device: DevicePayload) {",
+      "    const d = await this.reg.add(device)",
+      "    HeartbeatMonitor.watch(d.id)",
+      "    return d",
+      "  }",
+      "",
+      "  async pushOTA(fwId: string) {",
+      "    const targets = this.reg.active()",
+      "    return OTAManager.deploy(fwId, targets)",
+      "  }",
+      "}",
+    ],
+    stack: ["Node.js", "TypeScript", "MQTT", "MongoDB"],
+    points: ["Remote device control", "OTA firmware updates", "Real-time heartbeat", "Fleet management"],
+  },
+  {
+    num: "03",
     title: "POS Solutions",
     filename: "pos-terminal.tsx",
     lang: "TSX",
@@ -57,7 +119,7 @@ const services = [
     points: ["Offline-first mode", "Multi-store support", "Inventory sync", "Cloud backup"],
   },
   {
-    num: "03",
+    num: "04",
     title: "Mobile Applications",
     filename: "app.tsx",
     lang: "Flutter / RN",
@@ -83,7 +145,7 @@ const services = [
     points: ["iOS & Android", "Push notifications", "Offline support", "Beautiful UX"],
   },
   {
-    num: "04",
+    num: "05",
     title: "Cloud Architecture",
     filename: "deployment.yaml",
     lang: "YAML / K8s",
@@ -109,7 +171,7 @@ const services = [
     points: ["Auto-scaling", "CI/CD pipelines", "99.9% uptime SLA", "Multi-region"],
   },
   {
-    num: "05",
+    num: "06",
     title: "CRM & Analytics",
     filename: "crm-insights.py",
     lang: "Python",
@@ -134,7 +196,7 @@ const services = [
     points: ["AI-powered insights", "Lead automation", "Custom dashboards", "Real-time alerts"],
   },
   {
-    num: "06",
+    num: "07",
     title: "FinTech Solutions",
     filename: "payment-gateway.ts",
     lang: "TypeScript",
@@ -450,7 +512,153 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
     );
   }
 
-  /* ── Loaded — preview + info overlay ────────────────────────────────── */
+  /* ── Loaded — themed video card or gradient wireframe card ── */
+  const isVideoCard = "video" in s && !!s.video;
+
+  if (isVideoCard) {
+    /* Pull theme from service data — every video card carries its own palette */
+    const VT = (s as any).videoTheme as {
+      primary: string; dim: string; glow: string; hover: string;
+      textOnBtn: string; gradient: string; btnGlow: string;
+      btnGlowHov: string; borderClr: string; headerBg: string; eyebrow: string;
+    };
+    const demoUrl = (s as any).demoUrl as string;
+
+    return (
+      <Reveal delay={0} direction="scale">
+        <div style={{
+          borderRadius: 10, overflow: "hidden", height: SERVICE_CARD_HEIGHT,
+          border: `1px solid ${VT.dim}`,
+          position: "relative",
+          boxShadow: `0 28px 70px rgba(0,0,0,0.75), 0 0 0 1px ${VT.glow}, 0 0 40px ${VT.glow}`,
+          background: "#08080c",
+          display: "flex", flexDirection: "column",
+        }}>
+
+          {/* ── Header ── */}
+          <div style={{
+            flexShrink: 0, padding: "20px 24px 16px",
+            borderBottom: `1px solid ${VT.borderClr}`,
+            background: VT.headerBg,
+          }}>
+            <div style={{
+              fontSize: 8, letterSpacing: ".22em", textTransform: "uppercase",
+              color: VT.eyebrow, marginBottom: 7, fontFamily: "monospace",
+            }}>
+              {s.num} · Niolla Enterprise
+            </div>
+            <div style={{
+              fontFamily: "var(--font-outfit)", fontSize: 19, fontWeight: 900,
+              color: VT.primary, lineHeight: 1.2, letterSpacing: "-0.02em",
+            }}>
+              {s.title}
+            </div>
+          </div>
+
+          {/* ── Video ── */}
+          <div style={{
+            flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
+            padding: "14px 14px 10px", overflow: "hidden",
+          }}>
+            <video
+              src={(s as any).video}
+              autoPlay loop muted playsInline
+              style={{
+                maxWidth: "100%", maxHeight: "100%",
+                objectFit: "contain", borderRadius: 6,
+                boxShadow: `0 4px 30px rgba(0,0,0,0.8), 0 0 1px ${VT.dim}`,
+              }}
+            />
+          </div>
+
+          {/* ── CTA buttons ── */}
+          <div style={{
+            flexShrink: 0, padding: "14px 18px 18px",
+            borderTop: `1px solid ${VT.borderClr}`,
+            display: "flex", gap: 10,
+          }}>
+            {/* Try Demo — filled accent */}
+            <a
+              href={demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={e => e.stopPropagation()}
+              style={{
+                flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
+                gap: 7, padding: "11px 0",
+                background: VT.gradient,
+                backgroundSize: "200% 100%",
+                borderRadius: 6, textDecoration: "none",
+                fontSize: 10, fontWeight: 800, color: VT.textOnBtn,
+                letterSpacing: ".12em", textTransform: "uppercase",
+                fontFamily: "var(--font-outfit)",
+                transition: "background-position .4s var(--ease), box-shadow .3s, transform .2s",
+                boxShadow: `0 2px 16px ${VT.btnGlow}`,
+                cursor: "pointer",
+              }}
+              onMouseEnter={e => {
+                const el = e.currentTarget as HTMLAnchorElement;
+                el.style.backgroundPosition = "100% 0";
+                el.style.boxShadow = `0 4px 28px ${VT.btnGlowHov}`;
+                el.style.transform = "translateY(-2px)";
+              }}
+              onMouseLeave={e => {
+                const el = e.currentTarget as HTMLAnchorElement;
+                el.style.backgroundPosition = "0% 0";
+                el.style.boxShadow = `0 2px 16px ${VT.btnGlow}`;
+                el.style.transform = "translateY(0)";
+              }}
+            >
+              <span>Try Demo</span>
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <path d="M1 5.5h9M6 1.5l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </a>
+
+            {/* Get a Free Quote — ghost accent */}
+            <a
+              href="#contact"
+              onClick={e => {
+                e.preventDefault();
+                e.stopPropagation();
+                document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              style={{
+                flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
+                gap: 7, padding: "11px 0",
+                background: "transparent",
+                border: `1px solid ${VT.dim}`,
+                borderRadius: 6, textDecoration: "none",
+                fontSize: 10, fontWeight: 800, color: VT.primary,
+                letterSpacing: ".12em", textTransform: "uppercase",
+                fontFamily: "var(--font-outfit)",
+                transition: "background .3s, border-color .3s, box-shadow .3s, transform .2s",
+                cursor: "pointer",
+              }}
+              onMouseEnter={e => {
+                const el = e.currentTarget as HTMLAnchorElement;
+                el.style.background = VT.hover;
+                el.style.borderColor = VT.primary;
+                el.style.boxShadow = `0 0 20px ${VT.glow}`;
+                el.style.transform = "translateY(-2px)";
+              }}
+              onMouseLeave={e => {
+                const el = e.currentTarget as HTMLAnchorElement;
+                el.style.background = "transparent";
+                el.style.borderColor = VT.dim;
+                el.style.boxShadow = "none";
+                el.style.transform = "translateY(0)";
+              }}
+            >
+              <span>Get a Free Quote</span>
+            </a>
+          </div>
+        </div>
+      </Reveal>
+    );
+  }
+
+  /* ── Gradient wireframe cards (services 02-06) — unchanged hover overlay ── */
   return (
     <Reveal delay={0} direction="scale">
       <div
@@ -463,14 +671,13 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
           boxShadow: "0 28px 70px rgba(0,0,0,0.7)",
         }}
       >
-        {/* ── Gradient preview image ── */}
+        {/* Gradient wireframe preview */}
         <div style={{
           position: "absolute", inset: 0,
           background: `linear-gradient(135deg, ${s.color[0]} 0%, ${s.color[1]} 100%)`,
           display: "flex", flexDirection: "column",
           alignItems: "center", justifyContent: "center", gap: 16,
         }}>
-          {/* Mock UI wireframe */}
           <div style={{ width: "80%", maxWidth: 260 }}>
             <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
               {[40, 60, 35].map((w, k) => (
@@ -485,32 +692,25 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
               }}/>
             ))}
           </div>
-          <span style={{
-            fontSize: 11, color: "rgba(255,255,255,0.4)", letterSpacing: ".15em",
-            textTransform: "uppercase",
-          }}>
+          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", letterSpacing: ".15em", textTransform: "uppercase" }}>
             {s.previewLabel}
           </span>
         </div>
 
-        {/* ── Info overlay (hover) ── */}
+        {/* Info overlay (hover) */}
         <div style={{
           position: "absolute", inset: 0,
-          background: "rgba(8,8,8,0.94)",
-          backdropFilter: "blur(8px)",
+          background: "rgba(8,8,8,0.94)", backdropFilter: "blur(8px)",
           padding: "28px 24px",
           opacity: showInfo ? 1 : 0,
           transform: showInfo ? "translateY(0)" : "translateY(8px)",
           transition: "opacity .3s var(--ease), transform .3s var(--ease)",
           display: "flex", flexDirection: "column", gap: 20,
         }}>
-          {/* Title */}
           <div>
             <div style={{ fontSize: 9, color: "#555", letterSpacing: ".15em", textTransform: "uppercase", marginBottom: 6 }}>{s.num}</div>
             <div style={{ fontFamily: "var(--font-outfit)", fontSize: 16, fontWeight: 800, color: "#fff" }}>{s.title}</div>
           </div>
-
-          {/* Stack */}
           <div>
             <div style={{ fontSize: 9, color: "#555", letterSpacing: ".12em", textTransform: "uppercase", marginBottom: 8 }}>Stack</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -519,16 +719,11 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
                   fontSize: 10, color: "#ccc",
                   background: "rgba(255,255,255,0.07)",
                   border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: 4, padding: "3px 10px",
-                  fontFamily: "monospace",
-                }}>
-                  {tag}
-                </span>
+                  borderRadius: 4, padding: "3px 10px", fontFamily: "monospace",
+                }}>{tag}</span>
               ))}
             </div>
           </div>
-
-          {/* Key points */}
           <div>
             <div style={{ fontSize: 9, color: "#555", letterSpacing: ".12em", textTransform: "uppercase", marginBottom: 8 }}>Features</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 12px" }}>
@@ -542,7 +737,7 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
           </div>
         </div>
 
-        {/* ── Hover hint when not showing info ── */}
+        {/* Hover hint */}
         <div style={{
           position: "absolute", bottom: 14, right: 14,
           fontSize: 9, color: "rgba(255,255,255,0.3)", letterSpacing: ".12em",

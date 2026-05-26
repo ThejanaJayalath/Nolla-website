@@ -1,6 +1,8 @@
 "use client";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
+import MagneticBtn from "./MagneticBtn";
+import { useLenis } from "./LenisProvider";
 
 /* ── easing ── */
 const E = [0.16, 1, 0.3, 1] as const;
@@ -14,6 +16,7 @@ const titleLines = [
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
+  const lenis = useLenis();
 
   /* ── scroll-linked parallax ── */
   const { scrollYProgress } = useScroll({
@@ -23,8 +26,13 @@ export default function Hero() {
   const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
   const fadeOut  = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
 
-  const scrollTo = (id: string) =>
-    document.querySelector(id)?.scrollIntoView({ behavior:"smooth", block:"start" });
+  const scrollTo = (id: string) => {
+    if (lenis) {
+      lenis.scrollTo(id, { offset: -80, duration: 1.4 });
+    } else {
+      document.querySelector(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   return (
     <section
@@ -160,17 +168,21 @@ export default function Hero() {
           animate={{ opacity:1, y:0, transition:{ duration:.8, delay:1.05, ease:E } }}
           style={{ display:"flex", gap:16, flexWrap:"wrap" }}
         >
-          <HeroButton
-            primary
-            onClick={() => scrollTo("#services")}
-            label="Explore Solutions"
-            icon={<ArrowRight />}
-          />
-          <HeroButton
-            onClick={() => scrollTo("#contact")}
-            label="Get a Free Quote"
-            icon={<ChatIcon />}
-          />
+          <MagneticBtn strength={0.3}>
+            <HeroButton
+              primary
+              onClick={() => scrollTo("#services")}
+              label="Explore Solutions"
+              icon={<ArrowRight />}
+            />
+          </MagneticBtn>
+          <MagneticBtn strength={0.3}>
+            <HeroButton
+              onClick={() => scrollTo("#contact")}
+              label="Get a Free Quote"
+              icon={<ChatIcon />}
+            />
+          </MagneticBtn>
         </motion.div>
 
         {/* Stat row */}
