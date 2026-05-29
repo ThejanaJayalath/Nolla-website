@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
+import { useLenis } from "./LenisProvider";
 
 const links = [
   { href: "#hero",      label: "Home" },
@@ -66,6 +67,7 @@ export default function Navbar() {
   const [hidden,   setHidden]   = useState(false);
   const [mobile,   setMobile]   = useState(false);
   const lastY  = useRef(0);
+  const lenis  = useLenis();
 
   useEffect(() => {
     const THRESHOLD = 60;
@@ -91,7 +93,11 @@ export default function Navbar() {
 
   const scrollTo = (id: string) => {
     setMobile(false);
-    document.querySelector(id)?.scrollIntoView({ behavior:"smooth", block:"start" });
+    if (lenis) {
+      lenis.scrollTo(id, { offset: -80, duration: 1.4 });
+    } else {
+      document.querySelector(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   return (

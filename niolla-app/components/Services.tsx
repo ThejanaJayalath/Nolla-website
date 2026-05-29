@@ -6,42 +6,119 @@ import Reveal from "./Reveal";
 const services = [
   {
     num: "01",
-    title: "ERP Systems",
-    filename: "erp-engine.ts",
+    title: "NDE — Niolla Distributed Engine",
+    filename: "nde-engine.ts",
     lang: "TypeScript",
     color: ["#1a1a2e", "#16213e"],
-    previewLabel: "ERP Dashboard",
+    previewLabel: "NDE Platform",
+    video: "/NDE.mp4",
+    demoUrl: "https://nde.niolla.tech/login",
+    videoTheme: {
+      primary:     "#c8921a",
+      dim:         "rgba(200,146,26,0.45)",
+      glow:        "rgba(200,146,26,0.18)",
+      hover:       "rgba(200,146,26,0.12)",
+      textOnBtn:   "#0c0700",
+      gradient:    "linear-gradient(135deg,#c8921a 0%,#e8ab22 50%,#c8921a 100%)",
+      btnGlow:     "rgba(200,146,26,0.25)",
+      btnGlowHov:  "rgba(200,146,26,0.55)",
+      borderClr:   "rgba(200,146,26,0.15)",
+      headerBg:    "rgba(200,146,26,0.03)",
+      eyebrow:     "rgba(200,146,26,0.45)",
+    },
     code: [
-      "import { Module } from '@niolla/core'",
-      "import { HRModule, FinanceModule } from './modules'",
+      "import { NDECore } from '@niolla/nde'",
+      "import { HRModule, FinanceModule,",
+      "         InventoryModule } from './modules'",
       "",
-      "export class ERPEngine {",
-      "  private modules: Module[] = []",
+      "export class NiollaDistributedEngine {",
+      "  private nodes: NDECore[] = []",
       "",
-      "  async init(config: ERPConfig) {",
-      "    this.modules = await Promise.all([",
-      "      HRModule.boot(config.hr),",
-      "      FinanceModule.boot(config.fin),",
+      "  async bootstrap(cfg: NDEConfig) {",
+      "    this.nodes = await NDECore.cluster([",
+      "      HRModule.init(cfg.hr),",
+      "      FinanceModule.init(cfg.fin),",
+      "      InventoryModule.init(cfg.inv),",
       "    ])",
       "    return this",
       "  }",
       "}",
     ],
     stack: ["Node.js", "TypeScript", "PostgreSQL", "Redis"],
-    points: ["Multi-tenant architecture", "Real-time analytics", "Cloud-ready deployment", "Unified HR & Finance"],
+    points: ["Distributed architecture", "Real-time analytics", "Cloud-ready deployment", "Unified HR & Finance"],
   },
   {
     num: "02",
-    title: "POS Solutions",
-    filename: "pos-terminal.tsx",
+    title: "NDM — Niolla Device Management",
+    filename: "ndm-engine.ts",
+    lang: "TypeScript",
+    color: ["#1a0a2e", "#200a3e"],
+    previewLabel: "NDM Platform",
+    video: "/NDM.mp4",
+    demoUrl: "https://ndm.niolla.tech/login",
+    videoTheme: {
+      primary:     "#9b35d6",
+      dim:         "rgba(155,53,214,0.45)",
+      glow:        "rgba(155,53,214,0.18)",
+      hover:       "rgba(155,53,214,0.12)",
+      textOnBtn:   "#ffffff",
+      gradient:    "linear-gradient(135deg,#7a1fb8 0%,#b040f0 50%,#7a1fb8 100%)",
+      btnGlow:     "rgba(155,53,214,0.25)",
+      btnGlowHov:  "rgba(155,53,214,0.55)",
+      borderClr:   "rgba(155,53,214,0.15)",
+      headerBg:    "rgba(155,53,214,0.04)",
+      eyebrow:     "rgba(155,53,214,0.5)",
+    },
+    code: [
+      "import { DeviceRegistry } from '@niolla/ndm'",
+      "import { HeartbeatMonitor,",
+      "         OTAManager } from './core'",
+      "",
+      "export class NiollaDeviceEngine {",
+      "  private reg = new DeviceRegistry()",
+      "",
+      "  async enroll(device: DevicePayload) {",
+      "    const d = await this.reg.add(device)",
+      "    HeartbeatMonitor.watch(d.id)",
+      "    return d",
+      "  }",
+      "",
+      "  async pushOTA(fwId: string) {",
+      "    const targets = this.reg.active()",
+      "    return OTAManager.deploy(fwId, targets)",
+      "  }",
+      "}",
+    ],
+    stack: ["Node.js", "TypeScript", "MQTT", "MongoDB"],
+    points: ["Remote device control", "OTA firmware updates", "Real-time heartbeat", "Fleet management"],
+  },
+  {
+    num: "03",
+    title: "NEXAPOS — Niolla Point of Sale",
+    filename: "nexapos-terminal.tsx",
     lang: "TSX",
     color: ["#0d1f12", "#0a2a14"],
-    previewLabel: "POS Terminal",
+    previewLabel: "NEXAPOS Platform",
+    video: "/POS.mp4",
+    demoUrl: "https://pos.niolla.tech/login",
+    videoTheme: {
+      primary:    "#0db8ac",
+      dim:        "rgba(13,184,172,0.45)",
+      glow:       "rgba(13,184,172,0.18)",
+      hover:      "rgba(13,184,172,0.12)",
+      textOnBtn:  "#021210",
+      gradient:   "linear-gradient(135deg,#098c82 0%,#14d4c6 50%,#098c82 100%)",
+      btnGlow:    "rgba(13,184,172,0.25)",
+      btnGlowHov: "rgba(13,184,172,0.55)",
+      borderClr:  "rgba(13,184,172,0.15)",
+      headerBg:   "rgba(13,184,172,0.03)",
+      eyebrow:    "rgba(13,184,172,0.5)",
+    },
     code: [
       "import { useState } from 'react'",
       "import { Scanner } from '@niolla/pos'",
       "",
-      "const POSTerminal = () => {",
+      "const NEXAPOSTerminal = () => {",
       "  const [cart, setCart] = useState<Item[]>([])",
       "  const [total, setTotal] = useState(0)",
       "",
@@ -57,7 +134,47 @@ const services = [
     points: ["Offline-first mode", "Multi-store support", "Inventory sync", "Cloud backup"],
   },
   {
-    num: "03",
+    num: "04",
+    title: "CRM — Customer Relationship Management",
+    filename: "crm-engine.ts",
+    lang: "TypeScript",
+    color: ["#200a1e", "#2e0a28"],
+    previewLabel: "CRM Platform",
+    video: "/CRM.mp4",
+    demoUrl: "https://crm.niolla.tech/login",
+    videoTheme: {
+      primary:    "#c028a4",
+      dim:        "rgba(192,40,164,0.45)",
+      glow:       "rgba(192,40,164,0.18)",
+      hover:      "rgba(192,40,164,0.12)",
+      textOnBtn:  "#ffffff",
+      gradient:   "linear-gradient(135deg,#961880 0%,#d840c0 50%,#961880 100%)",
+      btnGlow:    "rgba(192,40,164,0.25)",
+      btnGlowHov: "rgba(192,40,164,0.55)",
+      borderClr:  "rgba(192,40,164,0.15)",
+      headerBg:   "rgba(192,40,164,0.04)",
+      eyebrow:    "rgba(192,40,164,0.5)",
+    },
+    code: [
+      "import { Pipeline, Lead } from '@niolla/crm'",
+      "import { InsightEngine } from '@niolla/ai'",
+      "",
+      "const engine = new InsightEngine()",
+      "",
+      "export async function scoreLead(",
+      "  lead: Lead",
+      "): Promise<number> {",
+      "  const signals = await engine.extract(lead)",
+      "  if (signals.conversionProb > 0.75)",
+      "    Pipeline.escalate(lead)",
+      "  return signals.conversionProb",
+      "}",
+    ],
+    stack: ["Python", "FastAPI", "TensorFlow", "MongoDB"],
+    points: ["AI-powered insights", "Lead automation", "Custom dashboards", "Real-time alerts"],
+  },
+  {
+    num: "05",
     title: "Mobile Applications",
     filename: "app.tsx",
     lang: "Flutter / RN",
@@ -83,7 +200,7 @@ const services = [
     points: ["iOS & Android", "Push notifications", "Offline support", "Beautiful UX"],
   },
   {
-    num: "04",
+    num: "06",
     title: "Cloud Architecture",
     filename: "deployment.yaml",
     lang: "YAML / K8s",
@@ -109,7 +226,7 @@ const services = [
     points: ["Auto-scaling", "CI/CD pipelines", "99.9% uptime SLA", "Multi-region"],
   },
   {
-    num: "05",
+    num: "07",
     title: "CRM & Analytics",
     filename: "crm-insights.py",
     lang: "Python",
@@ -134,7 +251,7 @@ const services = [
     points: ["AI-powered insights", "Lead automation", "Custom dashboards", "Real-time alerts"],
   },
   {
-    num: "06",
+    num: "08",
     title: "FinTech Solutions",
     filename: "payment-gateway.ts",
     lang: "TypeScript",
@@ -160,6 +277,8 @@ const services = [
     points: ["N-tier architecture", "AES-256 encryption", "PCI-DSS compliant", "Fraud detection"],
   },
 ];
+
+const SERVICE_CARD_HEIGHT = 700;
 
 /* ── Syntax colouring — lightweight, no deps ─────────────────────────────── */
 function highlightLine(line: string): React.ReactNode {
@@ -284,17 +403,6 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
       <Reveal delay={i * 0.07} direction="up">
         <div
           onMouseEnter={startLoad}
-          onMouseLeave={stopLoad}
-          style={{
-            borderRadius: 10, overflow: "hidden",
-            border: "1px solid rgba(255,255,255,0.08)",
-            background: "rgba(10,10,10,0.92)",
-            backdropFilter: "blur(12px)",
-            boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
-            display: "flex", flexDirection: "column",
-            height: 340,
-            transition: "border-color .3s, box-shadow .3s",
-          }}
           onMouseMove={e => {
             const el = e.currentTarget;
             el.style.borderColor = "rgba(255,255,255,0.18)";
@@ -305,6 +413,16 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
             const el = e.currentTarget;
             el.style.borderColor = "rgba(255,255,255,0.08)";
             el.style.boxShadow   = "0 24px 60px rgba(0,0,0,0.6)";
+          }}
+          style={{
+            borderRadius: 10, overflow: "hidden",
+            border: "1px solid rgba(255,255,255,0.08)",
+            background: "rgba(10,10,10,0.92)",
+            backdropFilter: "blur(12px)",
+            boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
+            display: "flex", flexDirection: "column",
+            height: SERVICE_CARD_HEIGHT,
+            transition: "border-color .3s, box-shadow .3s",
           }}
         >
           {/* ── Title bar ── */}
@@ -448,27 +566,172 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
     );
   }
 
-  /* ── Loaded — preview + info overlay ────────────────────────────────── */
+  /* ── Loaded — themed video card or gradient wireframe card ── */
+  const isVideoCard = "video" in s && !!s.video;
+
+  if (isVideoCard) {
+    /* Pull theme from service data — every video card carries its own palette */
+    const VT = (s as any).videoTheme as {
+      primary: string; dim: string; glow: string; hover: string;
+      textOnBtn: string; gradient: string; btnGlow: string;
+      btnGlowHov: string; borderClr: string; headerBg: string; eyebrow: string;
+    };
+    const demoUrl = (s as any).demoUrl as string;
+
+    return (
+      <Reveal delay={0} direction="scale">
+        <div style={{
+          borderRadius: 10, overflow: "hidden", height: SERVICE_CARD_HEIGHT,
+          border: `1px solid ${VT.dim}`,
+          position: "relative",
+          boxShadow: `0 28px 70px rgba(0,0,0,0.75), 0 0 0 1px ${VT.glow}, 0 0 40px ${VT.glow}`,
+          background: "#08080c",
+          display: "flex", flexDirection: "column",
+        }}>
+
+          {/* ── Header ── */}
+          <div style={{
+            flexShrink: 0, padding: "20px 24px 16px",
+            borderBottom: `1px solid ${VT.borderClr}`,
+            background: VT.headerBg,
+          }}>
+            <div style={{
+              fontSize: 8, letterSpacing: ".22em", textTransform: "uppercase",
+              color: VT.eyebrow, marginBottom: 7, fontFamily: "monospace",
+            }}>
+              {s.num} · Niolla Enterprise
+            </div>
+            <div style={{
+              fontFamily: "var(--font-outfit)", fontSize: 19, fontWeight: 900,
+              color: VT.primary, lineHeight: 1.2, letterSpacing: "-0.02em",
+            }}>
+              {s.title}
+            </div>
+          </div>
+
+          {/* ── Video ── */}
+          <div style={{
+            flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
+            padding: "14px 14px 10px", overflow: "hidden",
+          }}>
+            <video
+              src={(s as any).video}
+              autoPlay loop muted playsInline
+              style={{
+                maxWidth: "100%", maxHeight: "100%",
+                objectFit: "contain", borderRadius: 6,
+                boxShadow: `0 4px 30px rgba(0,0,0,0.8), 0 0 1px ${VT.dim}`,
+              }}
+            />
+          </div>
+
+          {/* ── CTA buttons ── */}
+          <div style={{
+            flexShrink: 0, padding: "14px 18px 18px",
+            borderTop: `1px solid ${VT.borderClr}`,
+            display: "flex", gap: 10,
+          }}>
+            {/* Try Demo — filled accent */}
+            <a
+              href={demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={e => e.stopPropagation()}
+              style={{
+                flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
+                gap: 7, padding: "11px 0",
+                background: VT.gradient,
+                backgroundSize: "200% 100%",
+                borderRadius: 6, textDecoration: "none",
+                fontSize: 10, fontWeight: 800, color: VT.textOnBtn,
+                letterSpacing: ".12em", textTransform: "uppercase",
+                fontFamily: "var(--font-outfit)",
+                transition: "background-position .4s var(--ease), box-shadow .3s, transform .2s",
+                boxShadow: `0 2px 16px ${VT.btnGlow}`,
+                cursor: "pointer",
+              }}
+              onMouseEnter={e => {
+                const el = e.currentTarget as HTMLAnchorElement;
+                el.style.backgroundPosition = "100% 0";
+                el.style.boxShadow = `0 4px 28px ${VT.btnGlowHov}`;
+                el.style.transform = "translateY(-2px)";
+              }}
+              onMouseLeave={e => {
+                const el = e.currentTarget as HTMLAnchorElement;
+                el.style.backgroundPosition = "0% 0";
+                el.style.boxShadow = `0 2px 16px ${VT.btnGlow}`;
+                el.style.transform = "translateY(0)";
+              }}
+            >
+              <span>Try Demo</span>
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <path d="M1 5.5h9M6 1.5l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </a>
+
+            {/* Get a Free Quote — ghost accent */}
+            <a
+              href="#contact"
+              onClick={e => {
+                e.preventDefault();
+                e.stopPropagation();
+                document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              style={{
+                flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
+                gap: 7, padding: "11px 0",
+                background: "transparent",
+                border: `1px solid ${VT.dim}`,
+                borderRadius: 6, textDecoration: "none",
+                fontSize: 10, fontWeight: 800, color: VT.primary,
+                letterSpacing: ".12em", textTransform: "uppercase",
+                fontFamily: "var(--font-outfit)",
+                transition: "background .3s, border-color .3s, box-shadow .3s, transform .2s",
+                cursor: "pointer",
+              }}
+              onMouseEnter={e => {
+                const el = e.currentTarget as HTMLAnchorElement;
+                el.style.background = VT.hover;
+                el.style.borderColor = VT.primary;
+                el.style.boxShadow = `0 0 20px ${VT.glow}`;
+                el.style.transform = "translateY(-2px)";
+              }}
+              onMouseLeave={e => {
+                const el = e.currentTarget as HTMLAnchorElement;
+                el.style.background = "transparent";
+                el.style.borderColor = VT.dim;
+                el.style.boxShadow = "none";
+                el.style.transform = "translateY(0)";
+              }}
+            >
+              <span>Get a Free Quote</span>
+            </a>
+          </div>
+        </div>
+      </Reveal>
+    );
+  }
+
+  /* ── Gradient wireframe cards (services 02-06) — unchanged hover overlay ── */
   return (
     <Reveal delay={0} direction="scale">
       <div
         onMouseEnter={() => setShowInfo(true)}
         onMouseLeave={() => setShowInfo(false)}
         style={{
-          borderRadius: 10, overflow: "hidden", height: 340,
+          borderRadius: 10, overflow: "hidden", height: SERVICE_CARD_HEIGHT,
           border: "1px solid rgba(255,255,255,0.14)",
           position: "relative", cursor: "none",
           boxShadow: "0 28px 70px rgba(0,0,0,0.7)",
         }}
       >
-        {/* ── Gradient preview image ── */}
+        {/* Gradient wireframe preview */}
         <div style={{
           position: "absolute", inset: 0,
           background: `linear-gradient(135deg, ${s.color[0]} 0%, ${s.color[1]} 100%)`,
           display: "flex", flexDirection: "column",
           alignItems: "center", justifyContent: "center", gap: 16,
         }}>
-          {/* Mock UI wireframe */}
           <div style={{ width: "80%", maxWidth: 260 }}>
             <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
               {[40, 60, 35].map((w, k) => (
@@ -483,32 +746,25 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
               }}/>
             ))}
           </div>
-          <span style={{
-            fontSize: 11, color: "rgba(255,255,255,0.4)", letterSpacing: ".15em",
-            textTransform: "uppercase",
-          }}>
+          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", letterSpacing: ".15em", textTransform: "uppercase" }}>
             {s.previewLabel}
           </span>
         </div>
 
-        {/* ── Info overlay (hover) ── */}
+        {/* Info overlay (hover) */}
         <div style={{
           position: "absolute", inset: 0,
-          background: "rgba(8,8,8,0.94)",
-          backdropFilter: "blur(8px)",
+          background: "rgba(8,8,8,0.94)", backdropFilter: "blur(8px)",
           padding: "28px 24px",
           opacity: showInfo ? 1 : 0,
           transform: showInfo ? "translateY(0)" : "translateY(8px)",
           transition: "opacity .3s var(--ease), transform .3s var(--ease)",
           display: "flex", flexDirection: "column", gap: 20,
         }}>
-          {/* Title */}
           <div>
             <div style={{ fontSize: 9, color: "#555", letterSpacing: ".15em", textTransform: "uppercase", marginBottom: 6 }}>{s.num}</div>
             <div style={{ fontFamily: "var(--font-outfit)", fontSize: 16, fontWeight: 800, color: "#fff" }}>{s.title}</div>
           </div>
-
-          {/* Stack */}
           <div>
             <div style={{ fontSize: 9, color: "#555", letterSpacing: ".12em", textTransform: "uppercase", marginBottom: 8 }}>Stack</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -517,16 +773,11 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
                   fontSize: 10, color: "#ccc",
                   background: "rgba(255,255,255,0.07)",
                   border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: 4, padding: "3px 10px",
-                  fontFamily: "monospace",
-                }}>
-                  {tag}
-                </span>
+                  borderRadius: 4, padding: "3px 10px", fontFamily: "monospace",
+                }}>{tag}</span>
               ))}
             </div>
           </div>
-
-          {/* Key points */}
           <div>
             <div style={{ fontSize: 9, color: "#555", letterSpacing: ".12em", textTransform: "uppercase", marginBottom: 8 }}>Features</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 12px" }}>
@@ -540,7 +791,7 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
           </div>
         </div>
 
-        {/* ── Hover hint when not showing info ── */}
+        {/* Hover hint */}
         <div style={{
           position: "absolute", bottom: 14, right: 14,
           fontSize: 9, color: "rgba(255,255,255,0.3)", letterSpacing: ".12em",
@@ -555,18 +806,169 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
 }
 
 /* ── Section ─────────────────────────────────────────────────────────────── */
+/* ── 3D carousel ─────────────────────────────────────────────────────────── */
+function ServiceCarousel() {
+  const [offset,  setOffset]  = useState(0);
+  const [show,    setShow]    = useState(3);
+  const [cardW,   setCardW]   = useState(0);
+  const containerRef          = useRef<HTMLDivElement>(null);
+  const GAP   = 20;
+  const items = services.slice(0, 5);
+  const maxOff = Math.max(0, items.length - show);
+
+  /* Responsive column count */
+  useEffect(() => {
+    const upd = () => {
+      const w = window.innerWidth;
+      setShow(w < 640 ? 1 : w < 1024 ? 2 : 3);
+    };
+    upd();
+    window.addEventListener("resize", upd);
+    return () => window.removeEventListener("resize", upd);
+  }, []);
+
+  /* Clamp offset when show changes */
+  useEffect(() => {
+    setOffset(o => Math.min(o, Math.max(0, items.length - show)));
+  }, [show, items.length]);
+
+  /* Measure container → card width */
+  useEffect(() => {
+    const calc = () => {
+      if (!containerRef.current) return;
+      setCardW((containerRef.current.offsetWidth - GAP * (show - 1)) / show);
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    if (containerRef.current) ro.observe(containerRef.current);
+    return () => ro.disconnect();
+  }, [show]);
+
+  const shift = cardW > 0 ? offset * (cardW + GAP) : 0;
+
+  const NavBtn = ({
+    dir, disabled,
+  }: { dir: -1 | 1; disabled: boolean }) => (
+    <button
+      onClick={() => !disabled && setOffset(o => Math.min(maxOff, Math.max(0, o + dir)))}
+      style={{
+        position: "absolute",
+        top: SERVICE_CARD_HEIGHT / 2,
+        transform: "translateY(-50%)",
+        ...(dir === -1 ? { left: 0 } : { right: 0 }),
+        zIndex: 10,
+        width: 44, height: 44, borderRadius: "50%",
+        background: "rgba(8,8,14,0.92)",
+        border: `1px solid ${disabled ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.16)"}`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        cursor: disabled ? "default" : "pointer",
+        opacity: disabled ? 0.25 : 1,
+        backdropFilter: "blur(14px)",
+        boxShadow: disabled ? "none" : "0 4px 24px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04)",
+        transition: "border-color .25s, box-shadow .25s, transform .25s, opacity .3s",
+        padding: 0,
+      }}
+      onMouseEnter={e => {
+        if (disabled) return;
+        const el = e.currentTarget;
+        el.style.borderColor = "var(--accent)";
+        el.style.boxShadow   = "0 4px 24px rgba(0,0,0,0.6), 0 0 18px rgba(100,220,255,0.22)";
+        el.style.transform   = "translateY(-50%) scale(1.12)";
+      }}
+      onMouseLeave={e => {
+        const el = e.currentTarget;
+        el.style.borderColor = disabled ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.16)";
+        el.style.boxShadow   = disabled ? "none" : "0 4px 24px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04)";
+        el.style.transform   = "translateY(-50%) scale(1)";
+      }}
+    >
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        {dir === -1
+          ? <path d="M9 2L4 7l5 5" stroke="rgba(255,255,255,0.85)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+          : <path d="M5 2l5 5-5 5" stroke="rgba(255,255,255,0.85)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        }
+      </svg>
+    </button>
+  );
+
+  return (
+    <div style={{ position: "relative", padding: "0 56px" }}>
+
+      <NavBtn dir={-1} disabled={offset === 0} />
+
+      {/* Overflow-hidden track wrapper */}
+      <div ref={containerRef} style={{ overflow: "hidden" }}>
+        <div style={{
+          display: "flex", gap: GAP,
+          transform: `translateX(-${shift}px)`,
+          transition: cardW > 0 ? "transform 0.68s cubic-bezier(0.16, 1, 0.3, 1)" : "none",
+          willChange: "transform",
+        }}>
+          {items.map((s, i) => {
+            const posInView  = i - offset;
+            const centerDist = posInView - (show - 1) / 2;
+            const inView     = posInView >= 0 && posInView < show;
+            const rotY       = inView ? centerDist * 6 : 0;
+            const sc         = inView ? 1 - Math.abs(centerDist) * 0.028 : 1;
+            const op         = inView ? 1 - Math.abs(centerDist) * 0.07 : 0.35;
+            const orig       = centerDist < 0 ? "right center"
+                             : centerDist > 0 ? "left center" : "center";
+            return (
+              <div key={s.num} style={{
+                flex:            `0 0 ${Math.max(0, cardW)}px`,
+                width:           Math.max(0, cardW),
+                transform:       `perspective(1100px) rotateY(${rotY}deg) scale(${sc})`,
+                opacity:         op,
+                transition:      "transform 0.68s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s",
+                transformOrigin: orig,
+              }}>
+                <IDECard s={s} i={i} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <NavBtn dir={1} disabled={offset >= maxOff} />
+
+      {/* Navigation dots */}
+      <div style={{
+        display: "flex", justifyContent: "center",
+        alignItems: "center", gap: 8, marginTop: 36,
+      }}>
+        {Array.from({ length: maxOff + 1 }, (_, k) => (
+          <button
+            key={k}
+            onClick={() => setOffset(k)}
+            style={{
+              width:      k === offset ? 28 : 8,
+              height:     8,
+              borderRadius: 4,
+              border:     "none",
+              padding:    0,
+              background: k === offset ? "var(--accent)" : "rgba(255,255,255,0.18)",
+              cursor:     "pointer",
+              transition: "width .4s cubic-bezier(0.16, 1, 0.3, 1), background .3s",
+              boxShadow:  k === offset ? "0 0 10px var(--accent)" : "none",
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Services() {
   return (
     <section
       id="services"
       style={{
-        /* transparent so scattered particles show through from fixed canvas */
         background: "transparent",
-        padding: "clamp(80px,12vw,140px) clamp(24px,5vw,80px)",
+        padding: "clamp(80px,12vw,140px) clamp(12px,2vw,24px)",
         overflow: "hidden",
       }}
     >
-      <div style={{ maxWidth: "var(--max-w)", margin: "0 auto", position: "relative", zIndex: 1 }}>
+      <div style={{ maxWidth: "min(1700px, 100%)", margin: "0 auto", position: "relative", zIndex: 1 }}>
 
         <Reveal direction="clip">
           <SectionLabel label="What We Build" />
@@ -584,15 +986,8 @@ export default function Services() {
           </p>
         </Reveal>
 
-        <div className="srv-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20 }}>
-          {services.map((s, i) => <IDECard key={s.num} s={s} i={i} />)}
-        </div>
+        <ServiceCarousel />
       </div>
-
-      <style>{`
-        @media(max-width:1024px){.srv-grid{grid-template-columns:repeat(2,1fr)!important}}
-        @media(max-width:600px) {.srv-grid{grid-template-columns:1fr!important}}
-      `}</style>
     </section>
   );
 }
