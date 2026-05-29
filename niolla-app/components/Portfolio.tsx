@@ -6,8 +6,8 @@ import { setPortalBurst, setPortalProgress } from "@/lib/sectionScroll";
 /* ── Project data ─────────────────────────────────────────────────────────── */
 const projects = [
   {
-    title: "Mata One — Insurance Management Platform",
-    desc: "Enterprise insurance platform with claims processing, policy management, agent portals, and a real-time analytics dashboard. Handles 10,000+ policies across multiple branches.",
+    title: "SIYAL FOOD — Niolla Distributed System",
+    desc: "End-to-end ERP solution with inventory management, production tracking, field sales, customer credit control, procurement, and real-time analytics. Built to streamline operations and support business growth.",
     tech: [".NET Core", "React", "SQL Server", "Azure"],
     bg: "linear-gradient(135deg,#060e1f 0%,#0d1e38 100%)",
     tag: "Enterprise",
