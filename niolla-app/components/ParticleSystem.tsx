@@ -21,6 +21,8 @@ import {
   setPortfolioSpiralBlend,
   getTunnelDepth,
   setTunnelDepth,
+  getPortalBurst,
+  getPortalProgress,
 } from "@/lib/sectionScroll";
 
 /* ── config ──────────────────────────────────────────────────────────── */
@@ -37,11 +39,21 @@ const DAMPING      = 0.80;
 const REPEL_RADIUS = 1.1;
 const REPEL_FORCE  = 0.14;
 const INTERACT_R   = 3.2;
-const HALF_H       = Math.tan((48 / 2) * (Math.PI / 180)) * 8;
+const HALF_H       = Math.tan((62 / 2) * (Math.PI / 180)) * 8;
+
+/* portal wave-ring scatter ──────────────────────────────────────────────────
+   A Gaussian ring at radius waveR = portalProgress × WAVE_MAX_R expands from
+   the wormhole mouth outward, matching the card's growing edge.
+   Only particles AT the ring boundary are pushed hard; inside/outside barely
+   wobble — creating a clean ripple that travels with the card.
+   Spring + damping returns everything home automatically ("shrink back").    */
+const BURST_K_RING = 0.55;  // ring push strength
+const WAVE_MAX_R   = 4.8;   // max ring radius in world units (~= card half-diagonal)
+const WAVE_W       = 1.8;   // ring softness (world units) — wider = more particles feel the wave
 
 /* tube tunnel */
-const TUBE_RADIUS   = 2.1;          // tighter → crisper ring silhouette
-const TUBE_RINGS    = 80;
+const TUBE_RADIUS   = 12.0;         // larger → bigger wormhole on screen
+const TUBE_RINGS    = 120;
 const TUBE_PER_RING = Math.ceil(COUNT / TUBE_RINGS);
 const TUBE_NEAR     = 6.5;
 const TUBE_FAR      = -28;
@@ -49,8 +61,11 @@ const TUBE_LEN      = TUBE_NEAR - TUBE_FAR;
 const TUBE_TRAVEL   = 35;
 const TUBE_AUTO     = 0.22;         // slightly faster idle drift
 /* ring markers */
-const RING_INTERVAL = 5;            // every Nth ring blazes (was 8)
+const RING_INTERVAL = 6;            // every Nth ring blazes
 const RING_THRESHOLD = 0.38;        // depth at which ring starts to glow
+
+/* shared blend value — written by Scene's scroll handler, read by depth layers */
+let _statsBlend = 0;
 
 /* ── logo sampler ────────────────────────────────────────────────────── */
 async function sampleLogo(url: string, count: number): Promise<Float32Array> {
@@ -142,18 +157,37 @@ async function sampleLogo(url: string, count: number): Promise<Float32Array> {
   });
 }
 
-/* ── stats grid ──────────────────────────────────────────────────────── */
-const STATS_GRID_COLS = 72;
+/* ── 3-D sphere formation (stats section) ───────────────────────────── */
+const SPHERE_R       = 5.8;   // world-space radius
+const SPHERE_SURFACE = 2700;  // particles placed on the sphere surface
 
-function generateGrid(count: number): Float32Array {
-  const ROWS = Math.ceil(count / STATS_GRID_COLS);
-  const W = 14.4, H = 7.4;
-  const pos = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const c=i%STATS_GRID_COLS, r=Math.floor(i/STATS_GRID_COLS);
-    pos[i*3]  =-W/2+(c+.5)*(W/STATS_GRID_COLS);
-    pos[i*3+1]= H/2-(r+.5)*(H/ROWS);
-    pos[i*3+2]=0;
+function generateSphere(count: number): Float32Array {
+  const pos         = new Float32Array(count * 3);
+  /* Fibonacci / golden-angle distribution gives near-uniform sphere coverage */
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5)); // ≈ 2.3998 rad
+  let idx = 0;
+
+  /* Surface layer */
+  const surface = Math.min(SPHERE_SURFACE, count);
+  for (let i = 0; i < surface; i++) {
+    const y     =  1 - (i / (surface - 1)) * 2;            // top → bottom
+    const r     =  Math.sqrt(Math.max(0, 1 - y * y));
+    const theta =  goldenAngle * i;
+    pos[idx*3]   =  SPHERE_R * r * Math.cos(theta);
+    pos[idx*3+1] =  SPHERE_R * y;
+    pos[idx*3+2] =  SPHERE_R * r * Math.sin(theta);
+    idx++;
+  }
+
+  /* Inner nebula cloud — atmospheric depth inside the sphere */
+  while (idx < count) {
+    const theta =  Math.random() * Math.PI * 2;
+    const phi   =  Math.acos(2 * Math.random() - 1);
+    const r     =  SPHERE_R * (0.22 + Math.random() * 0.68);
+    pos[idx*3]   =  r * Math.sin(phi) * Math.cos(theta);
+    pos[idx*3+1] =  r * Math.cos(phi);
+    pos[idx*3+2] =  r * Math.sin(phi) * Math.sin(theta);
+    idx++;
   }
   return pos;
 }
@@ -161,7 +195,7 @@ function generateGrid(count: number): Float32Array {
 /* ── tube generator ──────────────────────────────────────────────────── */
 /**
  * Places particles on a long cylinder (tube) along Z.
- * Slight helix rotation per ring + radius wobble for organic feel.
+ * Slight helix rotation per ring for a clean mathematical corkscrew.
  */
 function generateTube(count: number): Float32Array {
   const pos = new Float32Array(count * 3);
@@ -170,7 +204,7 @@ function generateTube(count: number): Float32Array {
     const inRing = i % TUBE_PER_RING;
     const angle  = (inRing / TUBE_PER_RING) * Math.PI * 2 + ring * 0.13;
     const z      = TUBE_FAR + (ring / TUBE_RINGS) * TUBE_LEN;
-    const r      = TUBE_RADIUS + (Math.random() - 0.5) * 0.55;
+    const r      = TUBE_RADIUS;
     pos[i*3]     = r * Math.cos(angle);
     pos[i*3 + 1] = r * Math.sin(angle);
     pos[i*3 + 2] = z;
@@ -200,7 +234,7 @@ const vert = /* glsl */`
     float depth = -mv.z;
 
     float boost     = 1.0 + uScrollSpeed * 0.45;
-    float baseSize  = 2.0 + vBrightness * 0.8;
+    float baseSize  = 2.2 + vBrightness * 1.0;
 
     /* In scatter mode, depth-divide makes near particles huge (messy blobs).
        Cap the depth divisor so no particle exceeds ~3.5 px in scatter mode.
@@ -228,22 +262,15 @@ const frag = /* glsl */`
     vec2  c = gl_PointCoord - 0.5;
     float r = dot(c, c);
     if (r > 0.25) discard;
-    float edge  = 1.0 - smoothstep(0.08, 0.25, r);
-    float alpha = edge * (0.38 + vBrightness * 0.85);
+    float edge = 1.0 - smoothstep(0.08, 0.25, r);
+    /* Hot-core spike — bright particles glow intensely at their centre */
+    float core  = exp(-r * 14.0) * vBrightness * vBrightness * 1.6;
+    float alpha = edge * (0.38 + vBrightness * 0.88) + core * uTubeBlend;
 
-    /* When tunnel is active, particles with low brightness should vanish —
-       this removes the background scatter that made the wormhole look messy.
-       smoothstep(0,0.18,b) → 0 when brightness≈0, 1 when brightness≥0.18 */
-    float visFade = mix(1.0, smoothstep(0.0, 0.20, vBrightness), uTubeBlend);
+    float visFade = mix(1.0, smoothstep(0.0, 0.13, vBrightness), uTubeBlend);
     alpha *= visFade;
 
-    /* Depth-gradient colour: far = electric deep blue, near = icy white */
-    vec3 farCol  = vec3(0.18, 0.38, 1.00);
-    vec3 nearCol = vec3(0.82, 0.94, 1.00);
-    vec3 tubeCol = mix(farCol, nearCol, smoothstep(0.0, 0.85, vBrightness));
-
-    /* Blend white (non-tube) → blue depth gradient (tunnel) */
-    vec3 col = mix(vec3(1.0), tubeCol, uTubeBlend);
+    vec3 col = vec3(1.0);
 
     gl_FragColor = vec4(col, alpha);
   }
@@ -296,10 +323,10 @@ function TunnelGlow() {
     mat.uniforms.uOp.value   = spe3 * 0.72;
   });
 
-  /* plane at the far vanishing point — larger for drama */
+  /* plane at TUBE_FAR where the path offset is 0 — keeps glow centered */
   return (
-    <mesh position={[0, 0, -22]}>
-      <planeGeometry args={[26, 26]} />
+    <mesh position={[0, 0, -28]}>
+      <planeGeometry args={[46, 46]} />
       <primitive object={mat} attach="material" />
     </mesh>
   );
@@ -312,7 +339,7 @@ function TunnelGlow() {
  * and fades before passing through, giving the sensation of rushing through
  * a corridor of glowing hoops.
  */
-const RING_COUNT  = 12;
+const RING_COUNT  = 20;
 const RING_SEG    = 64;
 const RING_Z_STEP = TUBE_LEN / RING_COUNT;
 
@@ -439,6 +466,128 @@ function PortalEntrance() {
   return <primitive object={obj} />;
 }
 
+/* ── depth layer shaders ─────────────────────────────────────────────── */
+const depthLayerVert = /* glsl */`
+  attribute float aBrightness;
+  varying   float vBrightness;
+  uniform   vec2  uParallax;
+  uniform   float uSizeBase;
+  uniform   float uFade;
+
+  void main() {
+    vBrightness  = aBrightness * uFade;
+    vec3  pos    = position;
+    pos.x       += uParallax.x;
+    pos.y       += uParallax.y;
+    vec4  mv     = modelViewMatrix * vec4(pos, 1.0);
+    float depth  = max(-mv.z, 0.3);
+    gl_PointSize = min((uSizeBase + vBrightness * 2.0) * (14.0 / depth), 7.0);
+    gl_Position  = projectionMatrix * mv;
+  }
+`;
+
+const depthLayerFrag = /* glsl */`
+  varying float vBrightness;
+
+  void main() {
+    vec2  c    = gl_PointCoord - 0.5;
+    float r    = dot(c, c);
+    if (r > 0.25) discard;
+    float edge  = 1.0 - smoothstep(0.06, 0.25, r);
+    float core  = exp(-r * 20.0) * vBrightness * 1.5;
+    float alpha = edge * (0.22 + vBrightness * 0.60) + core;
+    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);
+  }
+`;
+
+/* ── decorative depth layer ──────────────────────────────────────────── */
+/**
+ * A separate Points cloud rendered behind or in front of the main system.
+ * Responds to mouse with a different parallax factor per layer, creating
+ * a multi-plane depth illusion.  Fades out when the tunnel activates so
+ * it does not compete with the wormhole effect.
+ */
+function DepthLayer({
+  count, zMin, zMax, sizeBase, parallaxFactor, brightMin, brightMax,
+}: {
+  count: number; zMin: number; zMax: number;
+  sizeBase: number; parallaxFactor: number;
+  brightMin: number; brightMax: number;
+}) {
+  const mouse = useRef({ x: 0, y: 0 });
+
+  const phases = useMemo(() => {
+    const p = new Float32Array(count);
+    for (let i = 0; i < count; i++) p[i] = Math.random() * Math.PI * 2;
+    return p;
+  }, [count]);
+
+  const geo = useMemo(() => {
+    const pos = new Float32Array(count * 3);
+    const bri = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      pos[i*3]   = (Math.random() - 0.5) * 28;
+      pos[i*3+1] = (Math.random() - 0.5) * 18;
+      pos[i*3+2] = zMin + Math.random() * (zMax - zMin);
+      bri[i]     = brightMin + Math.random() * (brightMax - brightMin);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position",    new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("aBrightness", new THREE.BufferAttribute(bri, 1));
+    return g;
+  }, [count, zMin, zMax, brightMin, brightMax]);
+
+  const mat = useMemo(() => new THREE.ShaderMaterial({
+    vertexShader:   depthLayerVert,
+    fragmentShader: depthLayerFrag,
+    uniforms: {
+      uParallax: { value: new THREE.Vector2(0, 0) },
+      uSizeBase: { value: sizeBase },
+      uFade:     { value: 1.0 },
+    },
+    transparent: true,
+    depthWrite:  false,
+    blending:    THREE.AdditiveBlending,
+  }), [sizeBase]);
+
+  useEffect(() => {
+    const onMouse = (e: MouseEvent) => {
+      mouse.current.x =  (e.clientX / window.innerWidth  - 0.5);
+      mouse.current.y = -(e.clientY / window.innerHeight - 0.5);
+    };
+    window.addEventListener("mousemove", onMouse);
+    return () => {
+      window.removeEventListener("mousemove", onMouse);
+      geo.dispose();
+      mat.dispose();
+    };
+  }, [geo, mat]);
+
+  useFrame(({ clock }) => {
+    const t    = clock.getElapsedTime();
+    const bArr = geo.attributes.aBrightness.array as Float32Array;
+
+    /* per-particle twinkle at a slower, more ethereal rate than the main system */
+    for (let i = 0; i < count; i++) {
+      bArr[i] = brightMin + Math.abs(Math.sin(t * 0.16 + phases[i])) * (brightMax - brightMin);
+    }
+
+    /* parallax — each layer shifts by a different amount relative to mouse */
+    mat.uniforms.uParallax.value.x = mouse.current.x * parallaxFactor;
+    mat.uniforms.uParallax.value.y = mouse.current.y * parallaxFactor;
+
+    /* smooth fade when tunnel activates — let the wormhole dominate */
+    const sp3  = getPortfolioSpiralBlend();
+    const spe3 = sp3 * sp3 * (3 - 2 * sp3);
+    const target = 1.0 - spe3 * 0.92;
+    mat.uniforms.uFade.value += (target - mat.uniforms.uFade.value) * 0.055;
+
+    geo.attributes.aBrightness.needsUpdate = true;
+  });
+
+  return <points geometry={geo} material={mat} />;
+}
+
 /* ── main scene ──────────────────────────────────────────────────────── */
 function Scene() {
   const phaseRef       = useRef<Phase>("scatter");
@@ -498,7 +647,7 @@ function Scene() {
 
   useEffect(() => {
     sampleLogo("/logo-niolla.png", COUNT).then(pos => { logoBaseRef.current = pos; });
-    statsBaseRef.current = generateGrid(COUNT);
+    statsBaseRef.current = generateSphere(COUNT);
     tubeBaseRef.current  = generateTube(COUNT);
 
     const unsub = particlePhase.subscribe(p => {
@@ -528,6 +677,7 @@ function Scene() {
         const rect = statsEl.getBoundingClientRect();
         const raw2 = (window.innerHeight * 0.7 - rect.top) / (window.innerHeight * 0.5);
         statsProg.current = Math.min(Math.max(raw2, 0), 1);
+        _statsBlend = statsProg.current;
       }
 
       /* portfolio tunnel */
@@ -574,6 +724,10 @@ function Scene() {
     /* decay scroll speed each frame */
     scrollSpeed.current *= 0.90;
     material.uniforms.uScrollSpeed.value = scrollSpeed.current;
+
+    /* read portal state once per frame (written by Portfolio.tsx scroll handler) */
+    const burst      = getPortalBurst();
+    const portalProg = getPortalProgress();
 
     /* ── SCATTER ───────────────────────────────────────────────────── */
     if (phase === "scatter") {
@@ -644,8 +798,16 @@ function Scene() {
       const cursorNear = spe < 0.25 && spe2 < 0.1 &&
         (dxCL*dxCL + mwy*mwy) < INTERACT_R*INTERACT_R;
 
+      /* Sphere rotation — Y-axis spin + gentle oscillating X-tilt */
+      const cosY    =  Math.cos(t * 0.08);
+      const sinY    =  Math.sin(t * 0.08);
+      const tiltAng =  Math.sin(t * 0.055) * 0.18;   // ±10° gentle organic wobble
+      const cosT    =  Math.cos(tiltAng);
+      const sinT    =  Math.sin(tiltAng);
+
       for (let i = 0; i < COUNT; i++) {
         const i3 = i * 3;
+        let sphereNZ = 0;   /* rotated Z of sphere position — used for depth brightness */
         const lx=logoBase[i3], ly=logoBase[i3+1], lz=logoBase[i3+2];
 
         const drift = spe2 > 0 ? 0 : spe;
@@ -658,40 +820,80 @@ function Scene() {
         let inTube    = false;
 
         if (spe2 > 0 && statsBase) {
-          const nx=statsBase[i3], ny=statsBase[i3+1];
-          const statsX=scatterPos[i3]  +(nx-scatterPos[i3]  )*spe2;
-          const statsY=scatterPos[i3+1]+(ny-scatterPos[i3+1])*spe2;
-          targetZ=0;
-          let tx=statsX, ty=statsY;
+          /* 3-D sphere rotation: Y-axis spin + oscillating X-tilt */
+          const bx  = statsBase[i3], by  = statsBase[i3+1], bz0 = statsBase[i3+2];
+
+          /* Step 1 — rotate around Y axis */
+          const rx1 =  bx * cosY + bz0 * sinY;
+          const rz1 = -bx * sinY + bz0 * cosY;
+
+          /* Step 2 — apply gentle X-axis tilt */
+          const rx  =  rx1;
+          const ry  =  by  * cosT - rz1 * sinT;
+          const rz  =  by  * sinT + rz1 * cosT;
+
+          /* Save rotated Z for depth-based brightness (front bright, back dim) */
+          sphereNZ  =  rz;
+
+          const statsX     = scatterPos[i3]   + (rx - scatterPos[i3])   * spe2;
+          const statsY     = scatterPos[i3+1] + (ry - scatterPos[i3+1]) * spe2;
+          const statsZ_tgt = scatterPos[i3+2] + (rz - scatterPos[i3+2]) * spe2;
+          targetZ = statsZ_tgt;
+          let tx = statsX, ty = statsY;
 
           if (spe3 > 0.001 && tubeBase) {
             inTube = true;
 
-            /* wrap Z into [TUBE_FAR, TUBE_NEAR) for seamless infinite tunnel */
-            let worldZ = tubeBase[i3+2] + zOffset;
+            /* ring / in-ring index — needed for position AND brightness */
+            const ring   = Math.floor(i / TUBE_PER_RING);
+            const inRing = i % TUBE_PER_RING;
+
+            /* wrap Z for seamless infinite tunnel */
+            const baseZ = TUBE_FAR + (ring / TUBE_RINGS) * TUBE_LEN;
+            let worldZ  = baseZ + zOffset;
             worldZ = ((worldZ - TUBE_FAR) % TUBE_LEN + TUBE_LEN) % TUBE_LEN + TUBE_FAR;
 
-            /* gentle slow rotation so tube feels alive at rest */
-            const rotA = t * 0.07 * spe3;
-            const cosR = Math.cos(rotA), sinR = Math.sin(rotA);
-            const tbx  = tubeBase[i3], tby = tubeBase[i3+1];
-            const tubeX = tbx*cosR - tby*sinR;
-            const tubeY = tbx*sinR + tby*cosR;
+            /* depth: 0 = far end, 1 = near camera */
+            const depthT = (worldZ - TUBE_FAR) / TUBE_LEN;
+
+            /* Curved wormhole path ─────────────────────────────────────────
+               sin(depthT*PI) = 0 at both ends → rings stay centered near
+               camera and near the far glow; peak offset at mid-depth.
+               bendAngle rotates slowly so the bend direction drifts over
+               time, making the wormhole feel alive rather than static.     */
+            /* High-frequency turbulence layered on the main bend */
+            const bendAngle = t * 0.04;
+            const bendMag   = 1.55 * Math.sin(depthT * Math.PI);
+            const turbX     = 0.30 * Math.sin(depthT * Math.PI * 3.2 + t * 0.11 + 1.0);
+            const turbY     = 0.26 * Math.sin(depthT * Math.PI * 2.8 + t * 0.09 + 2.3);
+            const pathXOff  = bendMag * Math.cos(bendAngle) + turbX;
+            const pathYOff  = bendMag * Math.sin(bendAngle)
+                            + 0.78 * Math.sin(depthT * Math.PI * 2.0) + turbY;
+
+            /* Dynamic radius: ripple wave (tube breathes) + per-particle wobble */
+            const radiusRipple = 0.17 * Math.sin(depthT * Math.PI * 4.5 - t * 2.4);
+            const wobble       = 0.06 * Math.sin(t * 2.2 + phases[i3]);
+            const dynR         = TUBE_RADIUS + radiusRipple + wobble;
+
+            /* Final position: angle computed directly, includes slow rotation */
+            const baseAngle = (inRing / TUBE_PER_RING) * Math.PI * 2 + ring * 0.13;
+            const finalAng  = baseAngle + t * 0.012 * spe3;
+            const tubeX     = dynR * Math.cos(finalAng) + pathXOff;
+            const tubeY     = dynR * Math.sin(finalAng) + pathYOff;
 
             tx = statsX + (tubeX - statsX) * spe3;
             ty = statsY + (tubeY - statsY) * spe3;
-            targetZ = worldZ * spe3;
+            targetZ = statsZ_tgt * (1 - spe3) + worldZ * spe3;
 
-            /* depth brightness: far=dim, near=bright */
-            const depthT  = (worldZ - TUBE_FAR) / TUBE_LEN;   // 0=far, 1=near
-            const shimmer = Math.sin(t*1.8+i*.09)*.06;
-            /* No floor brightness — far particles must vanish completely
-               so the tunnel reads as a clean shaft, not a background haze */
-            const depthCurve = depthT * depthT * (3 - 2 * depthT); // s-curve
-            tubeBoost = spe3 * (depthCurve * 0.88 + shimmer * depthT);
+            /* Brightness: depth gradient + ring shimmer + energy pulse waves
+               sin² gives sharp bright peaks traveling far → near           */
+            const shimmer    = Math.sin(t * 1.8  + ring * 0.52) * 0.05;
+            const rawPulse   = Math.sin(depthT * Math.PI * 6.0 - t * 3.8);
+            const pulseWave  = rawPulse > 0 ? rawPulse * rawPulse * 0.40 : 0;
+            const depthCurve = depthT * depthT * (3 - 2 * depthT);
+            tubeBoost = spe3 * (depthCurve * 0.82 + shimmer * depthT + pulseWave * depthT);
 
-            /* marker ring: blazes as it rushes toward camera */
-            const ring = Math.floor(i / TUBE_PER_RING);
+            /* blazing marker ring */
             if (ring % RING_INTERVAL === 0 && depthT > RING_THRESHOLD) {
               const t2 = (depthT - RING_THRESHOLD) / (1.0 - RING_THRESHOLD);
               tubeBoost += spe3 * t2 * t2 * 1.35;
@@ -732,6 +934,34 @@ function Scene() {
           }
         }
 
+        /* ── Portal wormhole wave-ring scatter ──────────────────────────
+           A Gaussian ring travels outward from the wormhole mouth, matching
+           the card's growing edge (waveR = portalProg × WAVE_MAX_R).
+           Particles AT the ring boundary receive a strong outward push;
+           particles inside / outside the wave front barely feel it.
+           The result is a clean ripple that stretches WITH the card.
+           Spring + damping pull everything home ("shrink back") for free.  */
+        if (burst > 0.005 && !inTube) {
+          const bpx = posArr[i3], bpy = posArr[i3+1];
+          const bd  = Math.sqrt(bpx*bpx + bpy*bpy);
+          /* Gaussian ring centred at the card's current world-space edge */
+          const waveR      = portalProg * WAVE_MAX_R;
+          const ringDist   = Math.abs(bd - waveR);
+          const ringFactor = Math.exp(-ringDist * ringDist / (WAVE_W * WAVE_W));
+
+          if (bd > 0.01) {
+            const f = burst * BURST_K_RING * ringFactor;
+            velocity[i3]   += (bpx / bd) * f;
+            velocity[i3+1] += (bpy / bd) * f;
+          }
+          /* Z flutter: half fly toward camera, half away — 3-D depth feel */
+          velocity[i3+2] += (phases[i3] > Math.PI ? 1 : -1) * burst * ringFactor * 0.058;
+
+          /* Brightness flare — ring particles glow white-hot as the wave passes */
+          const flare = burst * ringFactor * 0.72;
+          if (flare > 0.005) bArr[i] = Math.min(1.0, bArr[i] + flare);
+        }
+
         velocity[i3]  *=DAMPING;
         velocity[i3+1]*=DAMPING;
         velocity[i3+2]*=DAMPING;
@@ -745,20 +975,33 @@ function Scene() {
 
         /* brightness */
         const logoB    = Math.max(.60, Math.min(1.00, .62+Math.sqrt(dx*dx+dy*dy)*1.2));
-        /* Scatter twinkle — halved range so background reads as distant stars,
-           not prominent floating blobs */
+        /* Scatter twinkle — halved range so background reads as distant stars */
         const scatterB = .05+Math.abs(Math.sin(t*.28+phases[i3]))*.10;
-        const gridB    = 0.42;
+
+        /* Sphere brightness — depth-shaded so front hemisphere glows, back falls dark */
+        let starB: number;
+        if (statsBase && i < SPHERE_SURFACE) {
+          /* Depth shading: nZ = -1 (back) → +1 (front camera-facing)
+             maps to brightness 0.22 → 1.0 — creates the 3-D illusion */
+          const nZ     = sphereNZ / SPHERE_R;                         // normalised Z
+          const depthB = 0.22 + 0.78 * (nZ * 0.5 + 0.5);
+          const blen   = Math.sqrt(statsBase[i3]*statsBase[i3] + statsBase[i3+1]*statsBase[i3+1] + statsBase[i3+2]*statsBase[i3+2]);
+          const pulse  = 0.86 + Math.sin(t * 1.55 + blen * 0.35) * 0.14;
+          starB = depthB * 0.92 * pulse;
+        } else {
+          /* Inner nebula cloud: gentle dim twinkle */
+          starB = 0.04 + Math.abs(Math.sin(t * 0.24 + phases[i3])) * 0.10;
+        }
 
         if (spe2 > 0) {
-          const gridPulse = spe3>0 ? Math.sin(t*2.2+i*.02)*.09*spe3 : 0;
-          /* When tunnel activates, fade the grid base to near-zero so only
-             depth-bright tube particles remain — eliminates the messy scatter */
-          const baseB = gridB * (1.0 - spe3 * 0.94);
-          bArr[i] = scatterB*(1-spe2) + (baseB + gridPulse + tubeBoost)*spe2;
+          const starPulse = spe3>0 ? Math.sin(t*2.2+i*.02)*.09*spe3 : 0;
+          /* Fade starburst base to near-zero when tunnel activates */
+          const baseB = starB * (1.0 - spe3 * 0.94);
+          bArr[i] = scatterB*(1-spe2) + (baseB + starPulse + tubeBoost)*spe2;
         } else {
           bArr[i] = logoB*(1-spe) + scatterB*spe;
         }
+
       }
     }
 
@@ -768,8 +1011,6 @@ function Scene() {
 
   return (
     <>
-      <TunnelGlow />
-      <TunnelRings />
       <PortalEntrance />
       <points geometry={geometry} material={material} />
     </>
@@ -782,7 +1023,7 @@ export default function ParticleSystem() {
     <div style={{ position:"fixed", inset:0, zIndex:0, pointerEvents:"none" }}>
       <Canvas
         style={{ width:"100%", height:"100%" }}
-        camera={{ position:[0,0,8], fov:48 }}
+        camera={{ position:[0,0,8], fov:62 }}
         gl={{ alpha:true, antialias:true, powerPreference:"high-performance" }}
       >
         <Scene />
@@ -796,7 +1037,7 @@ export default function ParticleSystem() {
         style={{
           position:   "absolute",
           inset:      0,
-          background: "radial-gradient(ellipse 62% 62% at 50% 52%, transparent 18%, rgba(8,8,8,0.96) 100%)",
+          background: "radial-gradient(ellipse 80% 80% at 50% 52%, transparent 36%, rgba(8,8,8,0.96) 100%)",
           opacity:    0,
           transition: "opacity 1.0s ease",
           pointerEvents: "none",

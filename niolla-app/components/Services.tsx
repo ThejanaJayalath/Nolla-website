@@ -94,16 +94,31 @@ const services = [
   },
   {
     num: "03",
-    title: "POS Solutions",
-    filename: "pos-terminal.tsx",
+    title: "NEXAPOS — Niolla Point of Sale",
+    filename: "nexapos-terminal.tsx",
     lang: "TSX",
     color: ["#0d1f12", "#0a2a14"],
-    previewLabel: "POS Terminal",
+    previewLabel: "NEXAPOS Platform",
+    video: "/POS.mp4",
+    demoUrl: "https://pos.niolla.tech/login",
+    videoTheme: {
+      primary:    "#0db8ac",
+      dim:        "rgba(13,184,172,0.45)",
+      glow:       "rgba(13,184,172,0.18)",
+      hover:      "rgba(13,184,172,0.12)",
+      textOnBtn:  "#021210",
+      gradient:   "linear-gradient(135deg,#098c82 0%,#14d4c6 50%,#098c82 100%)",
+      btnGlow:    "rgba(13,184,172,0.25)",
+      btnGlowHov: "rgba(13,184,172,0.55)",
+      borderClr:  "rgba(13,184,172,0.15)",
+      headerBg:   "rgba(13,184,172,0.03)",
+      eyebrow:    "rgba(13,184,172,0.5)",
+    },
     code: [
       "import { useState } from 'react'",
       "import { Scanner } from '@niolla/pos'",
       "",
-      "const POSTerminal = () => {",
+      "const NEXAPOSTerminal = () => {",
       "  const [cart, setCart] = useState<Item[]>([])",
       "  const [total, setTotal] = useState(0)",
       "",
@@ -120,6 +135,46 @@ const services = [
   },
   {
     num: "04",
+    title: "CRM — Customer Relationship Management",
+    filename: "crm-engine.ts",
+    lang: "TypeScript",
+    color: ["#200a1e", "#2e0a28"],
+    previewLabel: "CRM Platform",
+    video: "/CRM.mp4",
+    demoUrl: "https://crm.niolla.tech/login",
+    videoTheme: {
+      primary:    "#c028a4",
+      dim:        "rgba(192,40,164,0.45)",
+      glow:       "rgba(192,40,164,0.18)",
+      hover:      "rgba(192,40,164,0.12)",
+      textOnBtn:  "#ffffff",
+      gradient:   "linear-gradient(135deg,#961880 0%,#d840c0 50%,#961880 100%)",
+      btnGlow:    "rgba(192,40,164,0.25)",
+      btnGlowHov: "rgba(192,40,164,0.55)",
+      borderClr:  "rgba(192,40,164,0.15)",
+      headerBg:   "rgba(192,40,164,0.04)",
+      eyebrow:    "rgba(192,40,164,0.5)",
+    },
+    code: [
+      "import { Pipeline, Lead } from '@niolla/crm'",
+      "import { InsightEngine } from '@niolla/ai'",
+      "",
+      "const engine = new InsightEngine()",
+      "",
+      "export async function scoreLead(",
+      "  lead: Lead",
+      "): Promise<number> {",
+      "  const signals = await engine.extract(lead)",
+      "  if (signals.conversionProb > 0.75)",
+      "    Pipeline.escalate(lead)",
+      "  return signals.conversionProb",
+      "}",
+    ],
+    stack: ["Python", "FastAPI", "TensorFlow", "MongoDB"],
+    points: ["AI-powered insights", "Lead automation", "Custom dashboards", "Real-time alerts"],
+  },
+  {
+    num: "05",
     title: "Mobile Applications",
     filename: "app.tsx",
     lang: "Flutter / RN",
@@ -145,7 +200,7 @@ const services = [
     points: ["iOS & Android", "Push notifications", "Offline support", "Beautiful UX"],
   },
   {
-    num: "05",
+    num: "06",
     title: "Cloud Architecture",
     filename: "deployment.yaml",
     lang: "YAML / K8s",
@@ -171,7 +226,7 @@ const services = [
     points: ["Auto-scaling", "CI/CD pipelines", "99.9% uptime SLA", "Multi-region"],
   },
   {
-    num: "06",
+    num: "07",
     title: "CRM & Analytics",
     filename: "crm-insights.py",
     lang: "Python",
@@ -196,7 +251,7 @@ const services = [
     points: ["AI-powered insights", "Lead automation", "Custom dashboards", "Real-time alerts"],
   },
   {
-    num: "07",
+    num: "08",
     title: "FinTech Solutions",
     filename: "payment-gateway.ts",
     lang: "TypeScript",
@@ -348,17 +403,6 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
       <Reveal delay={i * 0.07} direction="up">
         <div
           onMouseEnter={startLoad}
-          onMouseLeave={stopLoad}
-          style={{
-            borderRadius: 10, overflow: "hidden",
-            border: "1px solid rgba(255,255,255,0.08)",
-            background: "rgba(10,10,10,0.92)",
-            backdropFilter: "blur(12px)",
-            boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
-            display: "flex", flexDirection: "column",
-            height: SERVICE_CARD_HEIGHT,
-            transition: "border-color .3s, box-shadow .3s",
-          }}
           onMouseMove={e => {
             const el = e.currentTarget;
             el.style.borderColor = "rgba(255,255,255,0.18)";
@@ -369,6 +413,16 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
             const el = e.currentTarget;
             el.style.borderColor = "rgba(255,255,255,0.08)";
             el.style.boxShadow   = "0 24px 60px rgba(0,0,0,0.6)";
+          }}
+          style={{
+            borderRadius: 10, overflow: "hidden",
+            border: "1px solid rgba(255,255,255,0.08)",
+            background: "rgba(10,10,10,0.92)",
+            backdropFilter: "blur(12px)",
+            boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
+            display: "flex", flexDirection: "column",
+            height: SERVICE_CARD_HEIGHT,
+            transition: "border-color .3s, box-shadow .3s",
           }}
         >
           {/* ── Title bar ── */}
@@ -752,12 +806,163 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
 }
 
 /* ── Section ─────────────────────────────────────────────────────────────── */
+/* ── 3D carousel ─────────────────────────────────────────────────────────── */
+function ServiceCarousel() {
+  const [offset,  setOffset]  = useState(0);
+  const [show,    setShow]    = useState(3);
+  const [cardW,   setCardW]   = useState(0);
+  const containerRef          = useRef<HTMLDivElement>(null);
+  const GAP   = 20;
+  const items = services.slice(0, 5);
+  const maxOff = Math.max(0, items.length - show);
+
+  /* Responsive column count */
+  useEffect(() => {
+    const upd = () => {
+      const w = window.innerWidth;
+      setShow(w < 640 ? 1 : w < 1024 ? 2 : 3);
+    };
+    upd();
+    window.addEventListener("resize", upd);
+    return () => window.removeEventListener("resize", upd);
+  }, []);
+
+  /* Clamp offset when show changes */
+  useEffect(() => {
+    setOffset(o => Math.min(o, Math.max(0, items.length - show)));
+  }, [show, items.length]);
+
+  /* Measure container → card width */
+  useEffect(() => {
+    const calc = () => {
+      if (!containerRef.current) return;
+      setCardW((containerRef.current.offsetWidth - GAP * (show - 1)) / show);
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    if (containerRef.current) ro.observe(containerRef.current);
+    return () => ro.disconnect();
+  }, [show]);
+
+  const shift = cardW > 0 ? offset * (cardW + GAP) : 0;
+
+  const NavBtn = ({
+    dir, disabled,
+  }: { dir: -1 | 1; disabled: boolean }) => (
+    <button
+      onClick={() => !disabled && setOffset(o => Math.min(maxOff, Math.max(0, o + dir)))}
+      style={{
+        position: "absolute",
+        top: SERVICE_CARD_HEIGHT / 2,
+        transform: "translateY(-50%)",
+        ...(dir === -1 ? { left: 0 } : { right: 0 }),
+        zIndex: 10,
+        width: 44, height: 44, borderRadius: "50%",
+        background: "rgba(8,8,14,0.92)",
+        border: `1px solid ${disabled ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.16)"}`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        cursor: disabled ? "default" : "pointer",
+        opacity: disabled ? 0.25 : 1,
+        backdropFilter: "blur(14px)",
+        boxShadow: disabled ? "none" : "0 4px 24px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04)",
+        transition: "border-color .25s, box-shadow .25s, transform .25s, opacity .3s",
+        padding: 0,
+      }}
+      onMouseEnter={e => {
+        if (disabled) return;
+        const el = e.currentTarget;
+        el.style.borderColor = "var(--accent)";
+        el.style.boxShadow   = "0 4px 24px rgba(0,0,0,0.6), 0 0 18px rgba(100,220,255,0.22)";
+        el.style.transform   = "translateY(-50%) scale(1.12)";
+      }}
+      onMouseLeave={e => {
+        const el = e.currentTarget;
+        el.style.borderColor = disabled ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.16)";
+        el.style.boxShadow   = disabled ? "none" : "0 4px 24px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04)";
+        el.style.transform   = "translateY(-50%) scale(1)";
+      }}
+    >
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        {dir === -1
+          ? <path d="M9 2L4 7l5 5" stroke="rgba(255,255,255,0.85)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+          : <path d="M5 2l5 5-5 5" stroke="rgba(255,255,255,0.85)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        }
+      </svg>
+    </button>
+  );
+
+  return (
+    <div style={{ position: "relative", padding: "0 56px" }}>
+
+      <NavBtn dir={-1} disabled={offset === 0} />
+
+      {/* Overflow-hidden track wrapper */}
+      <div ref={containerRef} style={{ overflow: "hidden" }}>
+        <div style={{
+          display: "flex", gap: GAP,
+          transform: `translateX(-${shift}px)`,
+          transition: cardW > 0 ? "transform 0.68s cubic-bezier(0.16, 1, 0.3, 1)" : "none",
+          willChange: "transform",
+        }}>
+          {items.map((s, i) => {
+            const posInView  = i - offset;
+            const centerDist = posInView - (show - 1) / 2;
+            const inView     = posInView >= 0 && posInView < show;
+            const rotY       = inView ? centerDist * 6 : 0;
+            const sc         = inView ? 1 - Math.abs(centerDist) * 0.028 : 1;
+            const op         = inView ? 1 - Math.abs(centerDist) * 0.07 : 0.35;
+            const orig       = centerDist < 0 ? "right center"
+                             : centerDist > 0 ? "left center" : "center";
+            return (
+              <div key={s.num} style={{
+                flex:            `0 0 ${Math.max(0, cardW)}px`,
+                width:           Math.max(0, cardW),
+                transform:       `perspective(1100px) rotateY(${rotY}deg) scale(${sc})`,
+                opacity:         op,
+                transition:      "transform 0.68s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s",
+                transformOrigin: orig,
+              }}>
+                <IDECard s={s} i={i} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <NavBtn dir={1} disabled={offset >= maxOff} />
+
+      {/* Navigation dots */}
+      <div style={{
+        display: "flex", justifyContent: "center",
+        alignItems: "center", gap: 8, marginTop: 36,
+      }}>
+        {Array.from({ length: maxOff + 1 }, (_, k) => (
+          <button
+            key={k}
+            onClick={() => setOffset(k)}
+            style={{
+              width:      k === offset ? 28 : 8,
+              height:     8,
+              borderRadius: 4,
+              border:     "none",
+              padding:    0,
+              background: k === offset ? "var(--accent)" : "rgba(255,255,255,0.18)",
+              cursor:     "pointer",
+              transition: "width .4s cubic-bezier(0.16, 1, 0.3, 1), background .3s",
+              boxShadow:  k === offset ? "0 0 10px var(--accent)" : "none",
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Services() {
   return (
     <section
       id="services"
       style={{
-        /* transparent so scattered particles show through from fixed canvas */
         background: "transparent",
         padding: "clamp(80px,12vw,140px) clamp(12px,2vw,24px)",
         overflow: "hidden",
@@ -781,15 +986,8 @@ export default function Services() {
           </p>
         </Reveal>
 
-        <div className="srv-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20 }}>
-          {services.slice(0, 3).map((s, i) => <IDECard key={s.num} s={s} i={i} />)}
-        </div>
+        <ServiceCarousel />
       </div>
-
-      <style>{`
-        @media(max-width:1024px){.srv-grid{grid-template-columns:repeat(2,1fr)!important}}
-        @media(max-width:600px) {.srv-grid{grid-template-columns:1fr!important}}
-      `}</style>
     </section>
   );
 }
