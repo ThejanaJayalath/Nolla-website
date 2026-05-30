@@ -8,7 +8,8 @@
       "Bash(curl -s http://localhost:3000)",
       "Bash(npx tsc:*)",
       "Bash(netstat -ano)",
-      "Bash(node -e ' *)"
+      "Bash(node -e ' *)",
+      "PowerShell(New-Item -ItemType Directory -Force -Path \"d:\\\\Niolla NEXA\\\\Nolla-website\\\\niolla-app\\\\app\\\\api\\\\contact\")"
     ]
   }
 }

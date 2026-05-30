@@ -168,28 +168,28 @@ const CARDS = [
     label: "Projects",
     sub: "Across 8 industries",
     desc: "Enterprise-grade systems shipped across insurance, retail, healthcare, and logistics — each engineered for real-world scale and security.",
-    accent: "40,185,255",
+    accent: "220,220,228",
   },
   {
     num: 30, suffix: "+", tag: "WORLDWIDE",
     label: "Clients",
     sub: "Sri Lanka & beyond",
     desc: "Trusted by fast-growing startups and established enterprises. Every partnership is built on results, transparency, and long-term trust.",
-    accent: "148,100,255",
+    accent: "190,190,200",
   },
   {
     num: 5, suffix: "+", tag: "EXPERIENCE",
     label: "Years",
     sub: "Building enterprise systems",
     desc: "Half a decade engineering distributed systems, cloud-native architecture, and mobile platforms that scale with ambition.",
-    accent: "255,165,45",
+    accent: "210,210,220",
   },
   {
     num: 99, suffix: "%", tag: "VERIFIED",
     label: "Satisfaction",
     sub: "Measured post-delivery",
     desc: "Post-delivery scores and long-term retention rates confirm every project ends with a client who recommends us.",
-    accent: "40,210,145",
+    accent: "200,200,212",
   },
 ];
 
@@ -357,7 +357,7 @@ export default function Stats() {
         transform:    "translate(-50%,-50%)",
         width: "78vw", height: "78vw", maxWidth: 1040, maxHeight: 1040,
         borderRadius: "50%",
-        background:   "radial-gradient(circle, rgba(30,110,255,0.052) 0%, transparent 65%)",
+        background:   "radial-gradient(circle, rgba(255,255,255,0.028) 0%, transparent 65%)",
         pointerEvents: "none", zIndex: 0,
       }} />
 

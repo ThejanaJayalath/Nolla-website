@@ -13,20 +13,42 @@ export default function Contact() {
   const [form, setForm] = useState({ name:"", email:"", company:"", service:"", message:"" });
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [apiError, setApiError] = useState("");
   const [focused, setFocused] = useState<string | null>(null);
 
   const update = (k: string, v: string) => {
     setForm(f => ({ ...f, [k]: v }));
     setErrors(e => ({ ...e, [k]: false }));
+    setApiError("");
   };
 
-  const submit = () => {
+  const submit = async () => {
     const errs: Record<string, boolean> = {};
     if (!form.name.trim())    errs.name    = true;
     if (!form.email.trim())   errs.email   = true;
     if (!form.message.trim()) errs.message = true;
     if (Object.keys(errs).length) { setErrors(errs); return; }
-    setSent(true);
+
+    setSending(true);
+    setApiError("");
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (res.ok) {
+        setSent(true);
+      } else {
+        const data = await res.json();
+        setApiError(data.error || "Something went wrong. Please try again.");
+      }
+    } catch {
+      setApiError("Network error. Please check your connection and try again.");
+    } finally {
+      setSending(false);
+    }
   };
 
   const inputStyle = (key: string) => ({
@@ -59,9 +81,9 @@ export default function Contact() {
             </p>
 
             {[
-              { icon:"✉️", label:"Email",     val:"hello@niolla.lk" },
-              { icon:"💬", label:"WhatsApp",  val:"+94 XX XXX XXXX" },
-              { icon:"📍", label:"Location",  val:"Colombo, Sri Lanka" },
+              { icon:"✉️", label:"Email",     val:"contact@niolla.tech" },
+              { icon:"💬", label:"WhatsApp",  val:"+94 77 665 1638" },
+              { icon:"📍", label:"Location",  val:"Kurunegala, Sri Lanka" },
             ].map(d => (
               <div key={d.label} style={{ display:"flex", alignItems:"center", gap:16, marginBottom:18 }}>
                 <div style={{ width:44, height:44, flexShrink:0,
@@ -136,17 +158,35 @@ export default function Contact() {
                       />
                     </div>
 
-                    <button onClick={submit}
-                      style={{ width:"100%", padding:"14px", background:"var(--accent)", color:"var(--bg)",
-                        fontSize:13, fontWeight:800, border:"none", borderRadius:7, cursor:"none",
+                    {apiError && (
+                      <div style={{ marginBottom:16, padding:"10px 14px", borderRadius:7,
+                        background:"rgba(255,77,109,0.08)", border:"1px solid rgba(255,77,109,0.3)",
+                        color:"#ff4d6d", fontSize:12 }}>
+                        {apiError}
+                      </div>
+                    )}
+
+                    <button onClick={submit} disabled={sending}
+                      style={{ width:"100%", padding:"14px", background: sending ? "rgba(255,255,255,0.15)" : "var(--accent)", color:"var(--bg)",
+                        fontSize:13, fontWeight:800, border:"none", borderRadius:7, cursor: sending ? "not-allowed" : "pointer",
                         letterSpacing:1, textTransform:"uppercase", display:"flex",
                         alignItems:"center", justifyContent:"center", gap:9,
-                        transition:"all .3s", fontFamily:"var(--font-inter)" }}
-                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 0 32px rgba(255,255,255,0.35)"; (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; }}
+                        transition:"all .3s", fontFamily:"var(--font-inter)",
+                        opacity: sending ? 0.7 : 1 }}
+                      onMouseEnter={e => { if (!sending) { (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 0 32px rgba(255,255,255,0.35)"; (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; } }}
                       onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = "none"; (e.currentTarget as HTMLButtonElement).style.transform = "none"; }}
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                      Send Message
+                      {sending ? (
+                        <>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ animation:"spin 1s linear infinite" }}><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round"/></svg>
+                          Sending…
+                        </>
+                      ) : (
+                        <>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                          Send Message
+                        </>
+                      )}
                     </button>
                   </motion.div>
                 ) : (
@@ -175,6 +215,7 @@ export default function Contact() {
       </div>
       <style>{`
         select option { background: var(--bg2); }
+        @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
         @media(max-width:768px){.contact-grid{grid-template-columns:1fr!important;gap:40px!important}}
       `}</style>
     </section>

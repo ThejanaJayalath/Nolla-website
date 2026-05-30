@@ -9,6 +9,7 @@ import Services from "@/components/Services";
 import Stats from "@/components/Stats";
 import Portfolio from "@/components/Portfolio";
 import Process from "@/components/Process";
+import Testimonials from "@/components/Testimonials";
 import About from "@/components/About";
 import TechStack from "@/components/TechStack";
 import Contact from "@/components/Contact";
@@ -35,6 +36,7 @@ export default function Home() {
         <Stats />
         <Portfolio />
         <Process />
+        <Testimonials />
         <About />
         <TechStack />
         <Contact />

@@ -46,6 +46,18 @@ const services = [
     ],
     stack: ["Node.js", "TypeScript", "PostgreSQL", "Redis"],
     points: ["Distributed architecture", "Real-time analytics", "Cloud-ready deployment", "Unified HR & Finance"],
+    hoverText: {
+      headline: "Introducing the Niolla Distributed Engine",
+      body: "Built for speed, scalability, and reliability, the Niolla Distributed Engine is designed to power modern digital ecosystems with seamless performance across distributed environments. From enterprise applications and cloud-native infrastructures to large-scale data processing and real-time operations, it provides the foundation organizations need to handle growing workloads while maintaining exceptional efficiency and stability.",
+      features: [
+        "High-Performance Distributed Architecture",
+        "Scalable Infrastructure for Growing Businesses",
+        "Real-Time Processing Capabilities",
+        "Enhanced Reliability & Fault Tolerance",
+        "Secure and Optimized Operations",
+        "Designed for Modern Enterprise Solutions",
+      ],
+    },
   },
   {
     num: "02",
@@ -91,6 +103,20 @@ const services = [
     ],
     stack: ["Node.js", "TypeScript", "MQTT", "MongoDB"],
     points: ["Remote device control", "OTA firmware updates", "Real-time heartbeat", "Fleet management"],
+    hoverText: {
+      headline: "Transform the Way You Manage Mobile Devices",
+      body: "Managing multiple devices across an organization can be challenging, but with our MDM solution, businesses gain complete visibility, security, and control from a single centralized platform. Remotely enroll devices, monitor activity, enforce security policies, manage applications, and protect sensitive data in real time.",
+      features: [
+        "Centralized Device Management",
+        "Remote Monitoring & Troubleshooting",
+        "Application Deployment & Management",
+        "Security Policy Enforcement",
+        "Real-Time Device Tracking",
+        "Data Protection & Compliance",
+        "Automated Alerts & Reporting",
+        "User-Friendly Administrative Dashboard",
+      ],
+    },
   },
   {
     num: "03",
@@ -132,6 +158,22 @@ const services = [
     ],
     stack: ["React Native", "Node.js", "SQLite", "AWS"],
     points: ["Offline-first mode", "Multi-store support", "Inventory sync", "Cloud backup"],
+    hoverText: {
+      headline: "Introducing NEXAPOS — The Next Generation Point of Sale Platform",
+      body: "NEXAPOS is more than a billing system — it's a complete business management ecosystem designed to help retailers, supermarkets, wholesalers, and growing enterprises streamline operations, manage inventory, monitor sales, and make smarter business decisions. Built with an Offline-First architecture, NEXAPOS ensures your business never stops — every transaction is processed instantly, even without internet, while intelligent sync securely connects your data to the cloud.",
+      features: [
+        "High-Speed POS Billing Engine",
+        "Real-Time Inventory Management",
+        "Multi-Branch Business Support",
+        "Cloud Backup & Data Recovery",
+        "Advanced Reporting & Analytics",
+        "Customer & Supplier Management",
+        "Secure Role-Based Access Control",
+        "Hardware Integration (Printers, Barcode Scanners & More)",
+        "Enterprise-Grade Security & Audit Logging",
+        "Scalable Architecture for Future ERP Expansion",
+      ],
+    },
   },
   {
     num: "04",
@@ -610,9 +652,11 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
           </div>
 
           {/* ── Video ── */}
-          <div style={{
-            flex: 1, overflow: "hidden", position: "relative",
-          }}>
+          <div
+            style={{ flex: 1, overflow: "hidden", position: "relative" }}
+            onMouseEnter={() => setShowInfo(true)}
+            onMouseLeave={() => setShowInfo(false)}
+          >
             <video
               src={(s as any).video}
               autoPlay loop muted playsInline
@@ -620,8 +664,114 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
                 width: "100%", height: "100%",
                 objectFit: "cover",
                 display: "block",
+                transition: "filter 0.4s ease",
+                filter: showInfo ? "brightness(0.35) blur(1px)" : "brightness(1)",
               }}
             />
+
+            {/* ── Hover info overlay ── */}
+            {(() => {
+              const ht = (s as any).hoverText as { headline: string; body: string; features: string[] } | undefined;
+              return (
+                <div style={{
+                  position: "absolute", inset: 0,
+                  display: "flex", flexDirection: "column",
+                  justifyContent: "flex-start",
+                  padding: "20px 22px",
+                  overflowY: "auto",
+                  opacity: showInfo ? 1 : 0,
+                  transform: showInfo ? "translateY(0)" : "translateY(10px)",
+                  transition: "opacity 0.35s ease, transform 0.35s ease",
+                  pointerEvents: "none",
+                  background: ht ? "rgba(0,0,0,0.55)" : "transparent",
+                }}>
+                  {ht ? (
+                    <>
+                      <div style={{
+                        fontSize: 13, fontWeight: 800, color: VT.primary,
+                        fontFamily: "var(--font-outfit)", lineHeight: 1.35,
+                        marginBottom: 10,
+                      }}>
+                        {ht.headline}
+                      </div>
+                      <div style={{
+                        fontSize: 11, color: "rgba(255,255,255,0.75)",
+                        fontFamily: "var(--font-outfit)", lineHeight: 1.6,
+                        marginBottom: 12,
+                      }}>
+                        {ht.body}
+                      </div>
+                      <div style={{
+                        fontSize: 10, fontWeight: 700, letterSpacing: ".14em",
+                        textTransform: "uppercase", color: VT.eyebrow,
+                        marginBottom: 8, fontFamily: "monospace",
+                      }}>
+                        Key Features
+                      </div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        {ht.features.map((f, idx) => (
+                          <div key={idx} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <span style={{
+                              width: 5, height: 5, borderRadius: "50%", flexShrink: 0,
+                              background: VT.primary, boxShadow: `0 0 6px ${VT.glow}`,
+                            }} />
+                            <span style={{
+                              fontSize: 11, fontWeight: 600, color: "rgba(255,255,255,0.88)",
+                              fontFamily: "var(--font-outfit)", lineHeight: 1.3,
+                            }}>
+                              {f}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div style={{
+                        fontSize: 11, fontWeight: 800, letterSpacing: ".18em",
+                        textTransform: "uppercase", color: VT.primary,
+                        marginBottom: 18, fontFamily: "monospace", textAlign: "center",
+                      }}>
+                        Key Features
+                      </div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%" }}>
+                        {(s.points as string[]).map((pt, idx) => (
+                          <div key={idx} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <span style={{
+                              width: 6, height: 6, borderRadius: "50%", flexShrink: 0,
+                              background: VT.primary, boxShadow: `0 0 8px ${VT.glow}`,
+                            }} />
+                            <span style={{
+                              fontSize: 13, fontWeight: 600, color: "rgba(255,255,255,0.92)",
+                              fontFamily: "var(--font-outfit)", lineHeight: 1.3,
+                            }}>
+                              {pt}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <div style={{
+                        marginTop: 20,
+                        display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center",
+                      }}>
+                        {(s.stack as string[]).map((tech, idx) => (
+                          <span key={idx} style={{
+                            fontSize: 9, fontWeight: 700, letterSpacing: ".12em",
+                            textTransform: "uppercase", padding: "4px 10px",
+                            borderRadius: 4, fontFamily: "monospace",
+                            background: VT.glow,
+                            border: `1px solid ${VT.borderClr}`,
+                            color: VT.eyebrow,
+                          }}>
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* ── CTA buttons ── */}

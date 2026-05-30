@@ -6,16 +6,6 @@ import { setPortalBurst, setPortalProgress } from "@/lib/sectionScroll";
 /* ── Project data ─────────────────────────────────────────────────────────── */
 const projects = [
   {
-    title: "SIYAL FOOD — Niolla Distributed System",
-    desc: "End-to-end ERP solution with inventory management, production tracking, field sales, customer credit control, procurement, and real-time analytics. Built to streamline operations and support business growth.",
-    tech: [".NET Core", "React", "SQL Server", "Azure"],
-    bg: "linear-gradient(135deg,#060e1f 0%,#0d1e38 100%)",
-    tag: "Enterprise",
-    wide: true,
-    accent: "64,140,255",
-    image: "/results 1.png" as string | undefined,
-  },
-  {
     title: "InsureEase — Digital Claims Portal",
     desc: "AI-powered platform designed to streamline how you access insurance and financial solutions. We have replaced complex paperwork and long waiting periods with an intuitive, self-service experience tailored entirely to your needs.",
     tech: ["Vue.js", "Node.js", "PostgreSQL", "Redis"],
@@ -24,6 +14,16 @@ const projects = [
     wide: false,
     accent: "40,190,170",
     image: "/result 2.png" as string | undefined,
+  },
+  {
+    title: "SIYAL FOOD — Niolla Distributed System",
+    desc: "End-to-end ERP solution with inventory management, production tracking, field sales, customer credit control, procurement, and real-time analytics. Built to streamline operations and support business growth.",
+    tech: [".NET Core", "React", "SQL Server", "Azure"],
+    bg: "linear-gradient(135deg,#060e1f 0%,#0d1e38 100%)",
+    tag: "Enterprise",
+    wide: true,
+    accent: "64,140,255",
+    image: "/results 1.png" as string | undefined,
   },
   {
     title: "Reliance Pay — Financing & Mobile Device Management",
