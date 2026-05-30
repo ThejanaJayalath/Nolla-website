@@ -192,9 +192,9 @@ function WormholeCard({ p, idx }: { p: Project; idx: number }) {
       </div>
 
       {/* Info row */}
-      <div style={{
+      <div className="wc-info" style={{
         padding: "20px 28px 26px",
-        display: "flex", alignItems: "flex-start", gap: 24,
+        display: "flex", alignItems: "flex-start", gap: 20,
         borderTop: hasImage ? "1px solid rgba(255,255,255,0.07)" : "none",
       }}>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -205,7 +205,7 @@ function WormholeCard({ p, idx }: { p: Project; idx: number }) {
           }}>
             {p.title}
           </h3>
-          <p style={{ fontSize: 12, color: "var(--t3)", lineHeight: 1.7, marginBottom: 14 }}>
+          <p className="wc-desc" style={{ fontSize: 12, color: "var(--t3)", lineHeight: 1.7, marginBottom: 14 }}>
             {p.desc}
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -223,6 +223,7 @@ function WormholeCard({ p, idx }: { p: Project; idx: number }) {
 
         {/* CTA */}
         <button
+          className="wc-btn"
           data-cursor="View →"
           style={{
             flexShrink: 0, marginTop: 2,
@@ -477,6 +478,20 @@ export default function Portfolio() {
             </Reveal>
           ))}
         </div>
+
+        <style>{`
+          .wc-info {
+            flex-direction: column !important;
+            gap: 16px !important;
+            padding: 16px 20px 20px !important;
+          }
+          .wc-btn {
+            width: 100% !important;
+            margin-top: 0 !important;
+            padding: 12px !important;
+            text-align: center !important;
+          }
+        `}</style>
       </section>
     );
   }
@@ -632,8 +647,20 @@ export default function Portfolio() {
           0%,100% { opacity:.35; transform:scaleY(.85); }
           50%      { opacity:1;   transform:scaleY(1); }
         }
-        @media (max-width:560px) {
-          .wc-info { flex-direction:column !important; }
+        @media (max-width: 767px) {
+          /* Stack title/desc above the button */
+          .wc-info {
+            flex-direction: column !important;
+            gap: 16px !important;
+            padding: 16px 20px 20px !important;
+          }
+          /* Button full width when stacked */
+          .wc-btn {
+            width: 100% !important;
+            margin-top: 0 !important;
+            padding: 12px !important;
+            text-align: center !important;
+          }
         }
       `}</style>
     </section>

@@ -10,6 +10,7 @@ const testimonials = [
     initial: "V",
     project: "Siyal Distribution System",
     badge: "LATEST",
+    type: "Web",
     quote:
       "VDREX Lanka would like to extend its sincere gratitude to the Niolla Team for successfully developing and implementing the Siyal Distribution System tailored to our business requirements.\n\nFrom the initial planning stage through to implementation, the Niolla Team demonstrated a strong understanding of our operational needs and delivered a solution that effectively supports our distribution processes. Their ability to customize the system according to our specific requirements has significantly improved the efficiency and management of our day-to-day operations.\n\nThroughout the project, the team maintained a highly professional, responsive, and collaborative approach. They were always willing to listen to our feedback, address our requirements promptly, and provide practical solutions whenever needed.\n\nWe sincerely appreciate the dedication, expertise, and continuous support provided by the Niolla Team. Their commitment to delivering a high-quality solution and ensuring customer satisfaction has made them a trusted technology partner for our organization.\n\nWe highly recommend Niolla to any business seeking reliable, innovative, and customized software solutions.",
   },
@@ -19,8 +20,29 @@ const testimonials = [
     initial: "R",
     project: "Device Management System",
     badge: "LATEST",
+    type: "Mobile",
     quote:
       "I have had the pleasure of working with Niolla on the development of our Device Management system, and I am thoroughly impressed with the results.\n\nThe quality of their technical work is exceptional. They have a deep understanding of system architecture and successfully delivered a robust, functional system that meets all our requirements. Beyond their technical expertise, Niolla is an incredibly reliable partner. Their communication is consistently clear and professional, and they are remarkably fast to respond to any queries or updates.\n\nWhat I appreciate most is their availability; no matter the time, they are ready to connect, provide support, and ensure the project moves forward without delays. I highly recommend Niolla to anyone looking for a skilled, dedicated, and highly responsive developer for complex system integration and web development projects.",
+  },
+  {
+    company: "Horizon Ventures",
+    role: "Technology Partner",
+    initial: "H",
+    project: "Custom Software Solution",
+    badge: "NEW",
+    type: "Web",
+    quote:
+      "The NIOLLA Team transformed our business logic into a flawless digital reality. Their expertise in custom software solutions combined with a highly professional and flexible development process exceeded our expectations. For any organization looking to scale confidently with modern technology, NIOLLA is the ultimate choice.",
+  },
+  {
+    company: "Apex Global Holdings",
+    role: "Enterprise Partner",
+    initial: "A",
+    project: "Enterprise System",
+    badge: "NEW",
+    type: "Mobile",
+    quote:
+      "We would like to express our deepest appreciation to the NIOLLA Team for architecting and deploying our enterprise system. From the blueprints to the final release, their technical prowess in customizing complex workflows completely revolutionized our daily operations. The team's responsive, collaborative, and elite engineering approach ensured a seamless transition. NIOLLA is undeniably a trusted tech partner for any enterprise seeking cutting-edge, innovative software architecture.",
   },
 ];
 
@@ -85,7 +107,7 @@ export default function Testimonials() {
                 color: "rgba(255,255,255,0.35)",
                 fontFamily: "monospace",
               }}>
-                2 Newest
+                4 Reviews
               </span>
             </div>
           </div>
@@ -133,15 +155,37 @@ export default function Testimonials() {
                     borderRadius: 1,
                   }} />
 
-                  {/* LATEST badge */}
+                  {/* Top-right badges row */}
                   <div style={{
                     position: "absolute", top: 20, right: 20,
-                    fontSize: 7, fontWeight: 800, letterSpacing: ".18em",
-                    textTransform: "uppercase", padding: "3px 8px", borderRadius: 3,
-                    border: "1px solid rgba(255,255,255,0.12)",
-                    color: "rgba(255,255,255,0.28)", fontFamily: "monospace",
+                    display: "flex", alignItems: "center", gap: 6,
                   }}>
-                    {t.badge}
+                    {/* Type badge — Web / Mobile */}
+                    <div style={{
+                      fontSize: 7, fontWeight: 800, letterSpacing: ".18em",
+                      textTransform: "uppercase", padding: "3px 9px", borderRadius: 3,
+                      background: t.type === "Mobile"
+                        ? "rgba(130,100,255,0.12)"
+                        : "rgba(40,180,255,0.10)",
+                      border: t.type === "Mobile"
+                        ? "1px solid rgba(130,100,255,0.30)"
+                        : "1px solid rgba(40,180,255,0.28)",
+                      color: t.type === "Mobile"
+                        ? "rgba(160,130,255,0.90)"
+                        : "rgba(80,190,255,0.90)",
+                      fontFamily: "monospace",
+                    }}>
+                      {t.type}
+                    </div>
+                    {/* Status badge */}
+                    <div style={{
+                      fontSize: 7, fontWeight: 800, letterSpacing: ".18em",
+                      textTransform: "uppercase", padding: "3px 8px", borderRadius: 3,
+                      border: "1px solid rgba(255,255,255,0.12)",
+                      color: "rgba(255,255,255,0.28)", fontFamily: "monospace",
+                    }}>
+                      {t.badge}
+                    </div>
                   </div>
 
                   {/* Quote icon */}
