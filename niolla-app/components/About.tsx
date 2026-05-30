@@ -30,39 +30,148 @@ const LEADERS = {
 type LeaderKey = keyof typeof LEADERS;
 type LeaderData = typeof LEADERS[LeaderKey];
 
-/* ── floating particle background ───────────────────────────────── */
+/* ── Niolla diamond logo geometry — pure math, no Canvas API ─────── */
+// nx, ny are normalised coords: outer diamond tip = ±1.0
+function isInNiollaLogo(nx: number, ny: number): boolean {
+  const d = Math.abs(nx) + Math.abs(ny); // L1 / diamond distance
+
+  // ── Outer thick diamond ring ──────────────────────────────────────
+  if (d >= 0.68 && d <= 1.02) {
+    // Horizontal notches cut the ring at the left/right tips
+    if (Math.abs(ny) < 0.075 && Math.abs(nx) > 0.62) return false;
+    return true;
+  }
+
+  // ── Inner concentric diamond ring ─────────────────────────────────
+  if (d >= 0.38 && d <= 0.54) return true;
+
+  // ── Small solid center diamond ────────────────────────────────────
+  if (d <= 0.185) return true;
+
+  return false;
+}
+
+/* ── Pre-compute dot positions at module load (runs once) ─────────── */
+const LOGO_DOTS: { rx: number; ry: number }[] = (() => {
+  const dots: { rx: number; ry: number }[] = [];
+  const R    = 270;   // outer diamond half-size in pixels
+  const step = 0.052; // normalised step → ~14 px physical gap between dots
+  for (let ny = -1.05; ny <= 1.05; ny += step)
+    for (let nx = -1.05; nx <= 1.05; nx += step)
+      if (isInNiollaLogo(nx, ny))
+        dots.push({ rx: nx * R, ry: ny * R });
+  return dots;
+})();
+
+/* ── Scatter → logo → scatter animation canvas ───────────────────── */
 function ParticleBg() {
   const ref = useRef<HTMLCanvasElement>(null);
+
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
     const ctx = cv.getContext("2d")!;
-    interface Dot { x:number; y:number; vx:number; vy:number; op:number; r:number; }
-    let dots: Dot[] = [];
-    const init = (W:number, H:number) => {
-      dots = Array.from({ length: 140 }, () => ({
-        x: Math.random()*W, y: Math.random()*H,
-        vx: (Math.random()-.5)*.18, vy: (Math.random()-.5)*.18,
-        op: .015 + Math.random()*.055, r: .7 + Math.random()*1.2,
+
+    let W = 0, H = 0, raf = 0;
+
+    // ── Per-particle state ──────────────────────────────────────────
+    interface P {
+      angle: number; radius: number; speed: number; drift: number;
+      tx: number; ty: number;
+    }
+    let pts: P[] = [];
+
+    const initPts = () => {
+      pts = LOGO_DOTS.map(dot => ({
+        angle:  Math.random() * Math.PI * 2,
+        radius: 100 + Math.random() * Math.max(W, H) * 0.52,
+        speed:  0.012 + Math.random() * 0.022,   // 4× faster — clearly visible orbiting
+        drift:  (Math.random() - 0.5) * H * 0.75,
+        tx: dot.rx,
+        ty: dot.ry,
       }));
     };
-    const resize = () => { cv.width=cv.offsetWidth; cv.height=cv.offsetHeight; init(cv.width,cv.height); };
-    const ro = new ResizeObserver(resize); ro.observe(cv); resize();
-    let raf: number;
-    const draw = () => {
-      const W=cv.width, H=cv.height;
-      ctx.clearRect(0,0,W,H);
-      for (const d of dots) {
-        d.x+=d.vx; d.y+=d.vy;
-        if (d.x<0) d.x=W; if (d.x>W) d.x=0;
-        if (d.y<0) d.y=H; if (d.y>H) d.y=0;
-        ctx.fillStyle=`rgba(255,255,255,${d.op})`;
-        ctx.beginPath(); ctx.arc(d.x,d.y,d.r,0,Math.PI*2); ctx.fill();
-      }
-      raf=requestAnimationFrame(draw);
+
+    const resize = () => {
+      W = cv.offsetWidth; H = cv.offsetHeight;
+      cv.width = W; cv.height = H;
+      initPts();
     };
-    raf=requestAnimationFrame(draw);
+    const ro = new ResizeObserver(resize); ro.observe(cv); resize();
+
+    // ── Convergence state machine ───────────────────────────────────
+    let cw   = 1.0;          // 0 = scattered, 1 = logo formed
+    let ct   = 1.0;          // target
+    let last = Date.now();
+
+    const LOGO_MS    = 3500;  // ms hold logo
+    const SCATTER_MS = 4500;  // ms scattered
+    const LERP       = 0.022; // faster transitions (~45 frames)
+
+    const draw = () => {
+      ctx.clearRect(0, 0, W, H);
+
+      const cx = W / 2, cy = H / 2;
+      const now = Date.now();
+
+      // State cycling
+      if (ct === 1.0 && now - last > LOGO_MS)    { ct = 0.0; last = now; }
+      if (ct === 0.0 && now - last > SCATTER_MS)  { ct = 1.0; last = now; }
+
+      // Smooth lerp
+      cw = ct > cw ? Math.min(1.0, cw + LERP) : Math.max(0.0, cw - LERP);
+
+      // ── Breathing pulse when fully formed ──────────────────────
+      const pulse  = now * 0.0018;
+      const breath = cw > 0.85 ? 0.78 + Math.sin(pulse) * 0.16 : 1.0;
+
+      // Opacity: faint when scattered, bright + breathing when formed
+      const op = cw < 0.45
+        ? 0.08 + (1 - cw) * 0.10              // scattered: 0.08 → 0.18
+        : Math.min(0.92, cw * 0.90 * breath); // converging/formed
+
+      // Size: small scattered, large + pulsing formed
+      const sz = cw > 0.85
+        ? 1.85 + Math.sin(pulse * 1.25) * 0.38  // 1.47 → 2.23, breathing
+        : 0.85 + cw * 1.45;                      // 0.85 → 2.30
+
+      const glow = cw > 0.60;
+      if (glow) { ctx.shadowBlur = 12; ctx.shadowColor = "rgba(255,255,255,0.60)"; }
+      else       { ctx.shadowBlur = 0; }
+
+      ctx.fillStyle = `rgba(255,255,255,${op.toFixed(3)})`;
+      ctx.beginPath();
+
+      for (const p of pts) {
+        // Freeze orbit rotation once nearly converged — stops jitter at the target
+        if (cw < 0.88) p.angle += p.speed;
+
+        // Orbit position (scatter state)
+        const ox = Math.cos(p.angle) * p.radius;
+        const oy = p.drift + Math.sin(p.angle * 1.35) * p.radius * 0.14;
+
+        // Quadratic blend: orbit influence drops as (1-cw)² so it vanishes
+        // smoothly near cw=1 even at large orbit radii — eliminates jitter
+        const blend = (1 - cw) * (1 - cw);
+        const lx = ox * blend + p.tx * cw;
+        const ly = oy * blend + p.ty * cw;
+
+        const px = cx + lx, py = cy + ly;
+        if (px < -80 || px > W + 80 || py < -80 || py > H + 80) continue;
+
+        ctx.moveTo(px + sz, py);
+        ctx.arc(px, py, sz, 0, Math.PI * 2);
+      }
+
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      raf = requestAnimationFrame(draw);
+    };
+
+    raf = requestAnimationFrame(draw);
     return () => { ro.disconnect(); cancelAnimationFrame(raf); };
   }, []);
+
   return <canvas ref={ref} style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }} />;
 }
 
