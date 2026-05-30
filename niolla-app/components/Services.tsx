@@ -611,16 +611,15 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
 
           {/* ── Video ── */}
           <div style={{
-            flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
-            padding: "14px 14px 10px", overflow: "hidden",
+            flex: 1, overflow: "hidden", position: "relative",
           }}>
             <video
               src={(s as any).video}
               autoPlay loop muted playsInline
               style={{
-                maxWidth: "100%", maxHeight: "100%",
-                objectFit: "contain", borderRadius: 6,
-                boxShadow: `0 4px 30px rgba(0,0,0,0.8), 0 0 1px ${VT.dim}`,
+                width: "100%", height: "100%",
+                objectFit: "cover",
+                display: "block",
               }}
             />
           </div>
