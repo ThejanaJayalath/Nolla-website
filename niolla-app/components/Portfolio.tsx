@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
 import { SectionLabel } from "./Services";
+import Reveal from "./Reveal";
 import { setPortalBurst, setPortalProgress } from "@/lib/sectionScroll";
 
 /* ── Project data ─────────────────────────────────────────────────────────── */
@@ -381,6 +382,14 @@ export default function Portfolio() {
   const sectionRef = useRef<HTMLElement>(null);
   const [prog, setProg] = useState(0); // 0 → SCROLL_UNITS
   const [vpW,  setVpW]  = useState(1200); // viewport width for portal ring sizing
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   useEffect(() => {
     /* ENTER_T must match the ENTER constant in the card renderer below */
@@ -437,6 +446,42 @@ export default function Portfolio() {
   /* Scroll hint: fades faster so it doesn't compete with the wormhole */
   const hintOpacity = clamp01(1 - prog / 0.6);
 
+  /* ── Mobile layout: simple vertical stack showing all 3 cards ── */
+  if (isMobile) {
+    return (
+      <section
+        id="portfolio"
+        style={{ background: "transparent", padding: "clamp(60px,10vw,100px) clamp(16px,4vw,32px)", position: "relative", zIndex: 1 }}
+      >
+        {/* Header */}
+        <div style={{ marginBottom: "clamp(36px,6vw,56px)" }}>
+          <SectionLabel label="Our Work" />
+          <h2 style={{
+            fontFamily: "var(--font-outfit)",
+            fontSize: "clamp(28px,7vw,44px)", fontWeight: 900,
+            color: "var(--t1)", letterSpacing: -2, marginBottom: 12, lineHeight: 1.08,
+          }}>
+            Proven Results,{" "}
+            <span style={{ color: "var(--accent)" }}>Real Impact</span>
+          </h2>
+          <p style={{ fontSize: 14, color: "var(--t3)", lineHeight: 1.8 }}>
+            A glimpse of the systems we&apos;ve shipped — each solving a critical business problem at scale.
+          </p>
+        </div>
+
+        {/* Cards — vertically stacked, same WormholeCard component */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 28, alignItems: "center" }}>
+          {projects.map((p, i) => (
+            <Reveal key={p.title} direction="up" delay={i * 0.12}>
+              <WormholeCard p={p} idx={i} />
+            </Reveal>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  /* ── Desktop layout: scroll-driven wormhole animation ── */
   return (
     <section
       id="portfolio"
