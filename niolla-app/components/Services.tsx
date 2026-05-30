@@ -1041,7 +1041,7 @@ function ServiceCarousel() {
   );
 
   return (
-    <div style={{ position: "relative", padding: "0 56px" }}>
+    <div style={{ position: "relative", padding: "0 clamp(36px,4vw,56px)" }}>
 
       <NavBtn dir={-1} disabled={offset === 0} />
 

@@ -166,7 +166,7 @@ export default function Hero() {
         <motion.div
           initial={{ opacity:0, y:20 }}
           animate={{ opacity:1, y:0, transition:{ duration:.8, delay:1.05, ease:E } }}
-          style={{ display:"flex", gap:16, flexWrap:"wrap" }}
+          style={{ display:"flex", gap:12, flexWrap:"wrap" }}
         >
           <MagneticBtn strength={0.3}>
             <HeroButton
@@ -190,8 +190,8 @@ export default function Hero() {
           initial={{ opacity:0 }}
           animate={{ opacity:1, transition:{ delay:1.4 } }}
           style={{
-            display:"flex", gap:40, marginTop:56,
-            borderTop:"1px solid rgba(255,255,255,0.12)", paddingTop:28,
+            display:"flex", flexWrap:"wrap", gap:"clamp(20px,5vw,40px)", marginTop:"clamp(36px,5vw,56px)",
+            borderTop:"1px solid rgba(255,255,255,0.12)", paddingTop:"clamp(20px,4vw,28px)",
           }}
         >
           {[

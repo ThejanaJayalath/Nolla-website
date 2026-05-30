@@ -442,7 +442,7 @@ export default function About() {
 
           {/* CEO */}
           <Reveal direction="up" delay={0.05}>
-            <div style={{ width:"clamp(420px,56vw,640px)" }}>
+            <div style={{ width:"clamp(min(420px,92vw),56vw,640px)" }}>
               <HUDCard person={LEADERS.ceo} avatarSize={130} />
             </div>
           </Reveal>
@@ -533,8 +533,10 @@ export default function About() {
           to   { stroke-dashoffset:-20; }
         }
         @media (max-width: 600px) {
-          .about-branches { flex-direction: column !important; align-items: center !important; }
+          .about-branches { flex-direction: column !important; align-items: center !important; gap: 20px !important; }
           .about-branches > div:nth-child(2) { display: none; }
+          .about-branches > div:first-child,
+          .about-branches > div:last-child { width: 100% !important; max-width: min(420px, 92vw); }
         }
       `}</style>
     </section>

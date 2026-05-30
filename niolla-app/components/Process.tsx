@@ -25,6 +25,7 @@ function Step({ s, i }: { s: typeof steps[0]; i: number }) {
       {/* Connector line */}
       {i < steps.length - 1 && (
         <motion.div
+          className="proc-connector"
           initial={{ scaleX:0 }}
           animate={inView ? { scaleX:1, transition:{ duration:.8, delay: i * 0.18 + .4, ease:[0.16,1,0.3,1] } } : {}}
           style={{
@@ -102,7 +103,10 @@ export default function Process() {
 
       <style>{`
         @media(max-width:1024px){.proc-grid{grid-template-columns:repeat(2,1fr)!important}}
-        @media(max-width:640px) {.proc-grid{grid-template-columns:1fr!important}}
+        @media(max-width:640px) {
+          .proc-grid{grid-template-columns:1fr!important}
+          .proc-connector{display:none!important}
+        }
       `}</style>
     </section>
   );

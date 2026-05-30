@@ -104,7 +104,7 @@ export default function Footer() {
         {/* ── CTA Banner ── */}
         <div style={{
           borderBottom: "1px solid rgba(255,255,255,0.08)",
-          padding: "clamp(60px,8vw,96px) clamp(24px,5vw,80px)",
+          padding: "clamp(48px,8vw,96px) clamp(24px,5vw,80px)",
           display: "flex", alignItems: "center", justifyContent: "space-between",
           flexWrap: "wrap", gap: 32,
           maxWidth: "var(--max-w,1400px)", margin: "0 auto",
@@ -126,6 +126,7 @@ export default function Footer() {
           </div>
           <a
             href="#contact"
+            className="foot-cta-btn"
             style={{
               flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 10,
               padding: "15px 32px", borderRadius: 8,
@@ -292,7 +293,7 @@ export default function Footer() {
         </div>
 
         {/* ── Bottom bar ── */}
-        <div style={{
+        <div className="foot-bottom" style={{
           borderTop: "1px solid rgba(255,255,255,0.07)",
           padding: "22px clamp(24px,5vw,80px)",
           maxWidth: "var(--max-w,1400px)", margin: "0 auto",
@@ -323,6 +324,10 @@ export default function Footer() {
       <style>{`
         @media(max-width:1100px){.foot-grid{grid-template-columns:1fr 1fr!important}}
         @media(max-width:640px) {.foot-grid{grid-template-columns:1fr!important}}
+        @media(max-width:520px) {
+          .foot-cta-btn{width:100%!important;justify-content:center!important}
+          .foot-bottom{flex-direction:column!important;gap:8px!important;text-align:center}
+        }
       `}</style>
     </footer>
   );

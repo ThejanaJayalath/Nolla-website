@@ -244,6 +244,10 @@ export default function Navbar() {
         .nf-b.hov { transform: translateY(0); }
 
         @media (max-width: 768px) { nav { padding: 0 20px !important; } }
+        @media (hover: none) {
+          /* Restore tap cursors on touch devices */
+          nav button, nav a { cursor: pointer !important; }
+        }
       `}</style>
     </>
   );

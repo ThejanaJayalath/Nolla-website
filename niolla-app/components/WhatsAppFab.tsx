@@ -11,7 +11,7 @@ export default function WhatsAppFab() {
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       style={{
-        position:"fixed", bottom:32, right:32, zIndex:9000,
+        position:"fixed", bottom:"max(32px, env(safe-area-inset-bottom, 16px) + 16px)", right:"max(24px, env(safe-area-inset-right, 0px) + 24px)", zIndex:9000,
         width:56, height:56, borderRadius:"50%",
         background:"#25D366",
         display:"flex", alignItems:"center", justifyContent:"center",

@@ -104,14 +104,14 @@ export default function Contact() {
           {/* Right — form */}
           <Reveal direction="right" delay={0.15}>
             <div style={{ background:"var(--card)", border:"1px solid var(--border)",
-              borderRadius:16, padding:"44px 40px", overflow:"hidden" }}>
+              borderRadius:16, padding:"clamp(24px,5vw,44px) clamp(20px,5vw,40px)", overflow:"hidden" }}>
               <AnimatePresence mode="wait">
                 {!sent ? (
                   <motion.div key="form" initial={{ opacity:1 }} exit={{ opacity:0, scale:.96, transition:{duration:.4} }}>
                     <h3 style={{ fontFamily:"var(--font-outfit)", fontSize:20, fontWeight:800,
                       color:"var(--t1)", marginBottom:28 }}>Get a Free Quote</h3>
 
-                    <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginBottom:0 }}>
+                    <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,200px),1fr))", gap:16, marginBottom:0 }}>
                       <div style={{ marginBottom:20 }}>
                         <label style={{ display:"block", fontSize:10, color:"var(--t3)", letterSpacing:1.5,
                           textTransform:"uppercase", marginBottom:7, fontWeight:600 }}>Full Name</label>

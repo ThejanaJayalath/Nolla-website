@@ -215,6 +215,7 @@ function StatCard({ card, delay }: { card: typeof CARDS[0]; delay: number }) {
     <Reveal direction="up" delay={delay} style={{ height: "100%" }}>
       <div
         ref={cardRef}
+        className="stat-card"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => { setHovered(false); setTilt({ x: 0, y: 0 }); setSpot({ x: 50, y: 30 }); }}
         onMouseMove={onMove}
@@ -404,6 +405,9 @@ export default function Stats() {
 
         @media (max-width: 760px){
           .stats-grid{ grid-template-columns: 1fr !important; }
+        }
+        @media (max-width: 520px){
+          .stats-grid .stat-card{ min-height: 340px !important; padding: 24px 22px !important; }
         }
       `}</style>
     </section>
