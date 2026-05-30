@@ -371,7 +371,7 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
   const rafRef    = useRef<number | null>(null);
   const startRef  = useRef<number | null>(null);
   const hovering  = useRef(false);
-  const LOAD_DURATION = 2200; // ms to fill bar
+  const LOAD_DURATION = 2000; // ms to fill bar
 
   /* typing only runs in idle phase */
   const displayed = useTypingEffect(s.code, phase === "idle");
