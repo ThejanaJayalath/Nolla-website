@@ -164,17 +164,17 @@ function Bracket({ pos, accent, active }: {
 /* ── Card data ────────────────────────────────────────────────────────── */
 const CARDS = [
   {
-    num: 50, suffix: "+", tag: "DELIVERED",
-    label: "Projects",
+    num: 10, suffix: "+", tag: "DELIVERED",
+    label: "Products",
     sub: "Across 8 industries",
-    desc: "Enterprise-grade systems shipped across insurance, retail, healthcare, and logistics — each engineered for real-world scale and security.",
+    desc: "Enterprise-grade products shipped across insurance, retail, healthcare, and logistics — each engineered for real-world scale and security.",
     accent: "220,220,228",
   },
   {
-    num: 30, suffix: "+", tag: "WORLDWIDE",
-    label: "Clients",
+    num: 300, suffix: "+", tag: "WORLDWIDE",
+    label: "Customers",
     sub: "Sri Lanka & beyond",
-    desc: "Trusted by fast-growing startups and established enterprises. Every partnership is built on results, transparency, and long-term trust.",
+    desc: "Trusted by fast-growing startups and established enterprises worldwide. Every partnership is built on results, transparency, and long-term trust.",
     accent: "190,190,200",
   },
   {

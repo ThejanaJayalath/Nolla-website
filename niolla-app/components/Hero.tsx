@@ -195,9 +195,9 @@ export default function Hero() {
           }}
         >
           {[
-            { val:"50+", label:"Projects shipped" },
+            { val:"10+", label:"Products shipped" },
             { val:"5yrs", label:"In the industry" },
-            { val:"100%", label:"Client retention" },
+            { val:"300+", label:"Customers worldwide" },
           ].map(s => (
             <div key={s.label}>
               <div style={{ fontFamily:"var(--font-outfit)", fontSize:"clamp(22px,2.6vw,28px)",
