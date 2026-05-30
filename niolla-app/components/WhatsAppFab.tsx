@@ -5,7 +5,7 @@ export default function WhatsAppFab() {
   const [hov, setHov] = useState(false);
   return (
     <a
-      href="https://wa.me/94XXXXXXXXX?text=Hi%20NIOLLA%2C%20I%27m%20interested%20in%20your%20software%20solutions."
+      href="https://wa.me/94776651638?text=Hi%20NIOLLA%2C%20I%27m%20interested%20in%20your%20software%20solutions."
       target="_blank"
       rel="noopener noreferrer"
       onMouseEnter={() => setHov(true)}
