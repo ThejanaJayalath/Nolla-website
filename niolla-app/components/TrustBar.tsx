@@ -1,12 +1,17 @@
+import {
+  Landmark, ShoppingBag, ShieldCheck, HeartPulse,
+  Truck, Building2, ShoppingCart, GraduationCap,
+} from "lucide-react";
+
 const items = [
-  { icon: "🏦", label: "Finance Sector" },
-  { icon: "🛍️", label: "Retail Industry" },
-  { icon: "🛡️", label: "Insurance Firms" },
-  { icon: "🏥", label: "Healthcare" },
-  { icon: "🚚", label: "Logistics" },
-  { icon: "🏢", label: "Enterprise" },
-  { icon: "🛒", label: "E-Commerce" },
-  { icon: "🎓", label: "Education" },
+  { Icon: Landmark,      label: "Finance Sector" },
+  { Icon: ShoppingBag,   label: "Retail Industry" },
+  { Icon: ShieldCheck,   label: "Insurance Firms" },
+  { Icon: HeartPulse,    label: "Healthcare" },
+  { Icon: Truck,         label: "Logistics" },
+  { Icon: Building2,     label: "Enterprise" },
+  { Icon: ShoppingCart,  label: "E-Commerce" },
+  { Icon: GraduationCap, label: "Education" },
 ];
 
 export default function TrustBar() {
@@ -36,7 +41,7 @@ export default function TrustBar() {
             whiteSpace:"nowrap", flexShrink:0,
             borderRight:"1px solid var(--border)",
           }}>
-            <span style={{ fontSize:18 }}>{it.icon}</span>
+            <it.Icon size={17} strokeWidth={2} style={{ flexShrink:0 }} />
             {it.label}
           </div>
         ))}
