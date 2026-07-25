@@ -1,22 +1,65 @@
 "use client";
 import { useState } from "react";
 import Reveal from "./Reveal";
+import {
+  LayoutTemplate, Server, Smartphone, Cloud, Container, Database,
+  type LucideIcon,
+} from "lucide-react";
 
-const tech = [
-  { label: "React / Next.js",  icon: "/tech/react.svg" },
-  { label: "Node.js",          icon: "/tech/nodejs.svg" },
-  { label: ".NET Core",        icon: "/tech/dotnetcore.svg" },
-  { label: "React Native",     icon: "/tech/reactnative.svg" },
-  { label: "Flutter",          icon: "/tech/flutter.svg" },
-  { label: "Amazon AWS",       icon: "/tech/aws.svg" },
-  { label: "Microsoft Azure",  icon: "/tech/azure.svg" },
-  { label: "Firebase",         icon: "/tech/firebase.svg" },
-  { label: "PostgreSQL",       icon: "/tech/postgresql.svg" },
-  { label: "SQL Server",       icon: "/tech/sqlserver.svg" },
-  { label: "Docker",           icon: "/tech/docker.svg" },
-  { label: "Kubernetes",       icon: "/tech/kubernetes.svg" },
-  { label: "TypeScript",       icon: "/tech/typescript.svg" },
-  { label: "GraphQL",          icon: "/tech/graphql.svg" },
+type Tool = { name: string; src: string };
+type Category = { title: string; Icon: LucideIcon; tools: Tool[] };
+
+const categories: Category[] = [
+  {
+    title: "Web & Frontend",
+    Icon: LayoutTemplate,
+    tools: [
+      { name: "React / Next.js", src: "/tech/react.svg" },
+      { name: "TypeScript",      src: "/tech/typescript.svg" },
+      { name: "GraphQL",         src: "/tech/graphql.svg" },
+    ],
+  },
+  {
+    title: "Backend & APIs",
+    Icon: Server,
+    tools: [
+      { name: "Node.js",   src: "/tech/nodejs.svg" },
+      { name: ".NET Core", src: "/tech/dotnetcore.svg" },
+    ],
+  },
+  {
+    title: "Mobile Apps",
+    Icon: Smartphone,
+    tools: [
+      { name: "React Native", src: "/tech/reactnative.svg" },
+      { name: "Flutter",      src: "/tech/flutter.svg" },
+    ],
+  },
+  {
+    title: "Cloud Platforms",
+    Icon: Cloud,
+    tools: [
+      { name: "Amazon AWS",      src: "/tech/aws.svg" },
+      { name: "Microsoft Azure", src: "/tech/azure.svg" },
+    ],
+  },
+  {
+    title: "DevOps & Containers",
+    Icon: Container,
+    tools: [
+      { name: "Docker",     src: "/tech/docker.svg" },
+      { name: "Kubernetes", src: "/tech/kubernetes.svg" },
+    ],
+  },
+  {
+    title: "Data & Storage",
+    Icon: Database,
+    tools: [
+      { name: "PostgreSQL", src: "/tech/postgresql.svg" },
+      { name: "SQL Server", src: "/tech/sqlserver.svg" },
+      { name: "Firebase",   src: "/tech/firebase.svg" },
+    ],
+  },
 ];
 
 export default function TechStack() {
@@ -28,48 +71,73 @@ export default function TechStack() {
           <span style={{ display:"block", fontSize:10, letterSpacing:4, textTransform:"uppercase",
             color:"var(--accent)", fontWeight:700, marginBottom:10 }}>Technology Stack</span>
           <h2 style={{ fontFamily:"var(--font-outfit)", fontSize:"clamp(28px,4vw,46px)", fontWeight:900,
-            color:"var(--t1)", letterSpacing:-2, marginBottom:48 }}>
+            color:"var(--t1)", letterSpacing:-2, marginBottom:56 }}>
             Built with <span style={{ color:"var(--accent)" }}>World-Class Tech</span>
           </h2>
         </Reveal>
 
-        <Reveal delay={0.1}>
-          <div style={{ display:"flex", flexWrap:"wrap", gap:14, justifyContent:"center" }}>
-            {tech.map((t, i) => <TechItem key={t.label} t={t} i={i} />)}
-          </div>
-        </Reveal>
+        <div style={{
+          display:"grid",
+          gridTemplateColumns:"repeat(auto-fit, minmax(280px, 1fr))",
+          gap:18,
+        }}>
+          {categories.map((c, i) => <CategoryCard key={c.title} c={c} i={i} />)}
+        </div>
       </div>
     </section>
   );
 }
 
-function TechItem({ t, i }: { t: { label: string; icon: string }; i: number }) {
+function CategoryCard({ c, i }: { c: Category; i: number }) {
   const [hov, setHov] = useState(false);
+  const { Icon } = c;
   return (
-    <div
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        display:"flex", alignItems:"center", gap:9,
-        background: hov ? "rgba(255,255,255,0.07)" : "var(--card)",
-        border: `1px solid ${hov ? "var(--accent)" : "var(--border)"}`,
-        borderRadius:8, padding:"11px 18px",
-        fontSize:13, color: hov ? "var(--accent)" : "var(--t2)", fontWeight:500,
-        transition:"all .3s", cursor:"default",
-        transform: hov ? "translateY(-4px)" : "none",
-        boxShadow: hov ? "0 8px 24px rgba(0,0,0,0.3)" : "none",
-        animationDelay: `${i * 0.05}s`,
-      }}
-    >
-      <img
-        src={t.icon}
-        alt={t.label}
-        width={18}
-        height={18}
-        draggable={false}
-        style={{ display:"block", objectFit:"contain", flexShrink:0 }}
-      />
-      {t.label}
-    </div>
+    <Reveal delay={i * 0.06} direction="up" style={{ height:"100%" }}>
+      <div
+        onMouseEnter={() => setHov(true)}
+        onMouseLeave={() => setHov(false)}
+        style={{
+          height:"100%",
+          display:"flex", flexDirection:"column", alignItems:"center",
+          background:"var(--card)",
+          border:`1px solid ${hov ? "rgba(255,255,255,0.22)" : "var(--border)"}`,
+          borderRadius:16,
+          padding:"38px 28px 32px",
+          transition:"border-color .35s var(--ease), transform .35s var(--ease), box-shadow .35s var(--ease)",
+          transform: hov ? "translateY(-6px)" : "none",
+          boxShadow: hov ? "0 24px 50px rgba(0,0,0,0.5)" : "none",
+        }}
+      >
+        <Icon
+          size={38}
+          strokeWidth={1.4}
+          color="var(--t1)"
+          style={{ marginBottom:18, opacity: hov ? 1 : 0.85, transition:"opacity .35s" }}
+        />
+        <h3 style={{ fontFamily:"var(--font-outfit)", fontSize:18, fontWeight:800,
+          color:"var(--t1)", letterSpacing:"-0.02em", marginBottom:20 }}>
+          {c.title}
+        </h3>
+
+        <div style={{ width:"100%", height:1, background:"var(--border)", marginBottom:22 }} />
+
+        <div style={{ display:"flex", flexWrap:"wrap", gap:18, justifyContent:"center", alignItems:"center", marginTop:"auto" }}>
+          {c.tools.map(t => (
+            <img
+              key={t.name}
+              src={t.src}
+              alt={t.name}
+              title={t.name}
+              width={30}
+              height={30}
+              draggable={false}
+              style={{ display:"block", objectFit:"contain", flexShrink:0, transition:"transform .25s var(--ease)" }}
+              onMouseEnter={e => { e.currentTarget.style.transform = "scale(1.18)"; }}
+              onMouseLeave={e => { e.currentTarget.style.transform = "scale(1)"; }}
+            />
+          ))}
+        </div>
+      </div>
+    </Reveal>
   );
 }
