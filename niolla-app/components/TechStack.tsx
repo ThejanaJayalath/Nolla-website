@@ -3,20 +3,20 @@ import { useState } from "react";
 import Reveal from "./Reveal";
 
 const tech = [
-  { label: "React / Next.js",  icon: "⚛️" },
-  { label: "Node.js",          icon: "🟢" },
-  { label: ".NET Core",        icon: "🔵" },
-  { label: "React Native",     icon: "📱" },
-  { label: "Flutter",          icon: "🦋" },
-  { label: "Amazon AWS",       icon: "☁️" },
-  { label: "Microsoft Azure",  icon: "🌐" },
-  { label: "Firebase",         icon: "🔥" },
-  { label: "PostgreSQL",       icon: "🐘" },
-  { label: "SQL Server",       icon: "🗄️" },
-  { label: "Docker",           icon: "🐳" },
-  { label: "Kubernetes",       icon: "⚙️" },
-  { label: "TypeScript",       icon: "🔷" },
-  { label: "GraphQL",          icon: "◈" },
+  { label: "React / Next.js",  icon: "/tech/react.svg" },
+  { label: "Node.js",          icon: "/tech/nodejs.svg" },
+  { label: ".NET Core",        icon: "/tech/dotnetcore.svg" },
+  { label: "React Native",     icon: "/tech/reactnative.svg" },
+  { label: "Flutter",          icon: "/tech/flutter.svg" },
+  { label: "Amazon AWS",       icon: "/tech/aws.svg" },
+  { label: "Microsoft Azure",  icon: "/tech/azure.svg" },
+  { label: "Firebase",         icon: "/tech/firebase.svg" },
+  { label: "PostgreSQL",       icon: "/tech/postgresql.svg" },
+  { label: "SQL Server",       icon: "/tech/sqlserver.svg" },
+  { label: "Docker",           icon: "/tech/docker.svg" },
+  { label: "Kubernetes",       icon: "/tech/kubernetes.svg" },
+  { label: "TypeScript",       icon: "/tech/typescript.svg" },
+  { label: "GraphQL",          icon: "/tech/graphql.svg" },
 ];
 
 export default function TechStack() {
@@ -61,7 +61,14 @@ function TechItem({ t, i }: { t: { label: string; icon: string }; i: number }) {
         animationDelay: `${i * 0.05}s`,
       }}
     >
-      <span style={{ fontSize:16 }}>{t.icon}</span>
+      <img
+        src={t.icon}
+        alt={t.label}
+        width={18}
+        height={18}
+        draggable={false}
+        style={{ display:"block", objectFit:"contain", flexShrink:0 }}
+      />
       {t.label}
     </div>
   );
