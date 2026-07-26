@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Reveal from "./Reveal";
+import QuoteBot from "./QuoteBot";
 
 const services = [
   "ERP System", "POS Solution", "Mobile Application",
@@ -99,6 +100,11 @@ export default function Contact() {
                 </div>
               </div>
             ))}
+
+            {/* Interactive 3D bot */}
+            <div style={{ marginTop:32 }}>
+              <QuoteBot />
+            </div>
           </Reveal>
 
           {/* Right — form */}
