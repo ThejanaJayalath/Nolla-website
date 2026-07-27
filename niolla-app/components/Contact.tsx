@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Reveal from "./Reveal";
-import DotRobot from "./DotRobot";
+import DotSpider from "./DotSpider";
 
 const services = [
   "ERP System", "POS Solution", "Mobile Application",
@@ -64,7 +64,7 @@ export default function Contact() {
 
   return (
     <section id="contact" style={{ background:"var(--bg2)", padding:"clamp(80px,12vw,140px) clamp(24px,5vw,80px)", position:"relative", zIndex:1, overflow:"hidden" }}>
-      <DotRobot />
+      <DotSpider />
       <div style={{ maxWidth:"var(--max-w)", margin:"0 auto", position:"relative", zIndex:1 }}>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:72, alignItems:"start" }} className="contact-grid">
 
