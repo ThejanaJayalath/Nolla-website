@@ -4,42 +4,40 @@ import { SectionLabel } from "./Services";
 import Reveal from "./Reveal";
 import { setPortalBurst, setPortalProgress } from "@/lib/sectionScroll";
 
-/* ── Project data ─────────────────────────────────────────────────────────── */
-const projects = [
+/* ── Process step data ────────────────────────────────────────────────────── */
+const steps = [
   {
-    title: "InsureEase — Digital Claims Portal",
-    desc: "AI-powered platform designed to streamline how you access insurance and financial solutions. We have replaced complex paperwork and long waiting periods with an intuitive, self-service experience tailored entirely to your needs.",
-    tech: ["Vue.js", "Node.js", "PostgreSQL", "Redis"],
-    bg: "linear-gradient(135deg,#0a1c24 0%,#142e38 100%)",
-    tag: "Web App",
-    wide: false,
-    accent: "40,190,170",
-    image: "/result 2.png" as string | undefined,
-  },
-  {
-    title: "SIYAL FOOD — Niolla Distributed System",
-    desc: "End-to-end ERP solution with inventory management, production tracking, field sales, customer credit control, procurement, and real-time analytics. Built to streamline operations and support business growth.",
-    tech: [".NET Core", "React", "SQL Server", "Azure"],
-    bg: "linear-gradient(135deg,#060e1f 0%,#0d1e38 100%)",
-    tag: "Enterprise",
-    wide: true,
+    n: "01",
+    title: "Discovery",
+    desc: "Deep-dive into your business goals and technical needs. We map every workflow and define measurable KPIs before writing a single line of code.",
+    tag: "Phase 01",
     accent: "64,140,255",
-    image: "/results 1.png" as string | undefined,
   },
   {
-    title: "Reliance Pay — Financing & Mobile Device Management",
-    desc: "Complete device finance management solution with MDM controls, merchant portal, admin dashboard, payment tracking, automated locking, and QR-based enrollment. Built to streamline device financing operations from onboarding to payment collection.",
-    tech: ["Android MDM", "React", "Node.js", "PostgreSQL", "Azure"],
-    bg: "linear-gradient(135deg,#100a20 0%,#1e1040 100%)",
-    tag: "Mobile",
-    wide: false,
+    n: "02",
+    title: "Design",
+    desc: "UI/UX wireframes, system architecture, and database schema. You approve every screen before development starts — no surprises.",
+    tag: "Phase 02",
     accent: "150,110,255",
-    image: "/results 3.png" as string | undefined,
+  },
+  {
+    n: "03",
+    title: "Development",
+    desc: "Agile sprints with weekly demos. Clean, documented code with automated testing and security reviews at every milestone.",
+    tag: "Phase 03",
+    accent: "40,190,170",
+  },
+  {
+    n: "04",
+    title: "Deployment",
+    desc: "Smooth production launch with staff training and full handover. We don't vanish after go-live — we're your long-term tech partner.",
+    tag: "Phase 04",
+    accent: "255,170,60",
   },
 ];
 
-type Project = typeof projects[0];
-const N              = projects.length;
+type Step = typeof steps[0];
+const N              = steps.length;
 const UNITS_PER_CARD = 1.5;  // scroll units per card — controls how long the entry feels
 const SCROLL_UNITS   = N * UNITS_PER_CARD; // total scroll units for the section
 
@@ -53,118 +51,48 @@ function easeOutBack(t: number): number {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
-/* ── Mock screen ──────────────────────────────────────────────────────────── */
-function MockScreen({ wide }: { wide?: boolean }) {
-  return (
-    <div style={{
-      width: wide ? "70%" : "82%",
-      background: "#04090f", borderRadius: 8,
-      border: "1px solid rgba(255,255,255,0.10)", overflow: "hidden",
-    }}>
-      <div style={{
-        height: 22, background: "rgba(255,255,255,0.025)",
-        borderBottom: "1px solid rgba(255,255,255,0.07)",
-        display: "flex", alignItems: "center", padding: "0 10px", gap: 5,
-      }}>
-        {["#ff5f57","#febc2e","#28c840"].map(c => (
-          <div key={c} style={{ width: 7, height: 7, borderRadius: "50%", background: c }} />
-        ))}
-      </div>
-      <div style={{ padding: 14 }}>
-        <div style={{ height: 6, background: "rgba(255,255,255,0.12)", borderRadius: 3, width: "36%", marginBottom: 6 }} />
-        <div style={{ height: 6, background: "rgba(255,255,255,0.05)", borderRadius: 3, width: "68%", marginBottom: 14 }} />
-        <div style={{ display: "grid", gridTemplateColumns: wide ? "repeat(4,1fr)" : "1fr 1fr", gap: 8 }}>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} style={{
-              height: wide ? 50 : 44,
-              background: i === 0 ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.03)",
-              border: "1px solid rgba(255,255,255,0.08)", borderRadius: 6,
-            }} />
-          ))}
-        </div>
-        <div style={{ height: 6, background: "rgba(255,255,255,0.04)", borderRadius: 3, width: "86%", marginTop: 14, marginBottom: 6 }} />
-        <div style={{ height: 6, background: "rgba(255,255,255,0.04)", borderRadius: 3, width: "58%" }} />
-      </div>
-    </div>
-  );
-}
-
-function PhoneMock() {
-  return (
-    <div style={{
-      width: "18%", aspectRatio: "9/17",
-      background: "#04090f", borderRadius: 14,
-      border: "1px solid rgba(255,255,255,0.14)",
-      overflow: "hidden", position: "absolute",
-      right: "6%", top: "8%",
-    }}>
-      <div style={{ height: 18, background: "rgba(255,255,255,0.025)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 8, color: "rgba(255,255,255,0.15)", letterSpacing: 1 }}>9:41</div>
-      <div style={{ padding: 8 }}>
-        <div style={{ height: 22, background: "rgba(255,255,255,0.08)", borderRadius: 4, marginBottom: 6 }} />
-        {[0,1,2].map(i => (
-          <div key={i} style={{ height: 40, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 6, marginBottom: 4 }} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ── Wormhole card ────────────────────────────────────────────────────────── */
-function WormholeCard({ p, idx }: { p: Project; idx: number }) {
-  const hasImage = !!p.image;
+/* ── Wormhole card — a single process phase emerging from the portal ─────────── */
+function WormholeCard({ s, idx }: { s: Step; idx: number }) {
   return (
     <div style={{
       width: "min(860px, 88vw)",
-      background: hasImage ? "rgba(6,6,6,0.94)" : "rgba(5,10,18,0.90)",
+      background: "rgba(5,8,16,0.90)",
       backdropFilter: "blur(28px)",
       WebkitBackdropFilter: "blur(28px)",
-      border: hasImage ? "1px solid rgba(255,255,255,0.13)" : `1px solid rgba(${p.accent},0.22)`,
+      border: `1px solid rgba(${s.accent},0.24)`,
       borderRadius: 16, overflow: "hidden",
-      boxShadow: hasImage
-        ? "0 2px 0 rgba(255,255,255,0.07) inset, 0 40px 80px rgba(0,0,0,0.92), 0 0 0 1px rgba(0,0,0,0.6)"
-        : `0 0 100px rgba(${p.accent},0.14), 0 40px 80px rgba(0,0,0,0.88), inset 0 1px 0 rgba(255,255,255,0.06)`,
+      boxShadow: `0 0 100px rgba(${s.accent},0.14), 0 40px 80px rgba(0,0,0,0.88), inset 0 1px 0 rgba(255,255,255,0.06)`,
     }}>
 
-      {/* Mock / Image area */}
+      {/* Hero zone — giant ghosted phase number + accent glow */}
       <div style={{
-        aspectRatio: hasImage ? "16/8" : "16/6.5",
-        background: hasImage ? "#080808" : p.bg,
+        aspectRatio: "16/6.5",
+        background: `radial-gradient(circle at 50% 45%, rgba(${s.accent},0.13) 0%, transparent 62%), #05070d`,
         display: "flex", alignItems: "center", justifyContent: "center",
         position: "relative", overflow: "hidden",
       }}>
-        {hasImage ? (
-          <img
-            src={p.image!}
-            alt={p.title}
-            style={{
-              display: "block",
-              maxWidth: "100%", maxHeight: "100%",
-              width: "auto", height: "auto",
-              objectFit: "contain",
-              position: "relative", zIndex: 1,
-            }}
-          />
-        ) : (
-          <>
-            <MockScreen wide={p.wide} />
-            {p.wide && <PhoneMock />}
-          </>
-        )}
+        {/* Giant outlined phase number */}
+        <span style={{
+          fontFamily: "var(--font-outfit)",
+          fontSize: "clamp(96px, 15vw, 190px)", fontWeight: 900, lineHeight: 1,
+          letterSpacing: "-0.04em",
+          color: "transparent",
+          WebkitTextStroke: `1.5px rgba(${s.accent},0.5)`,
+          userSelect: "none", position: "relative", zIndex: 1,
+        }}>
+          {s.n}
+        </span>
 
-        {/* Accent glow — only for mock cards */}
-        {!hasImage && (
-          <div style={{
-            position: "absolute", width: 380, height: 380, borderRadius: "50%",
-            background: `radial-gradient(circle, rgba(${p.accent},0.09) 0%, transparent 70%)`,
-            top: "50%", left: "50%", transform: "translate(-50%,-50%)", pointerEvents: "none",
-          }} />
-        )}
+        {/* Accent glow orb */}
+        <div style={{
+          position: "absolute", width: 420, height: 420, borderRadius: "50%",
+          background: `radial-gradient(circle, rgba(${s.accent},0.10) 0%, transparent 70%)`,
+          top: "50%", left: "50%", transform: "translate(-50%,-50%)", pointerEvents: "none",
+        }} />
         {/* Bottom fade */}
         <div style={{
           position: "absolute", inset: 0, zIndex: 2,
-          background: hasImage
-            ? "linear-gradient(180deg, transparent 55%, rgba(6,6,6,0.82) 100%)"
-            : "linear-gradient(180deg, rgba(5,10,18,0.08) 0%, rgba(5,10,18,0.86) 100%)",
+          background: "linear-gradient(180deg, transparent 55%, rgba(5,8,16,0.9) 100%)",
           pointerEvents: "none",
         }} />
 
@@ -172,12 +100,12 @@ function WormholeCard({ p, idx }: { p: Project; idx: number }) {
         <span style={{
           position: "absolute", top: 16, left: 16, zIndex: 3,
           fontSize: 8, fontWeight: 800, letterSpacing: ".15em", textTransform: "uppercase",
-          color: hasImage ? "rgba(255,255,255,0.82)" : `rgba(${p.accent},1)`,
-          background: hasImage ? "rgba(255,255,255,0.09)" : `rgba(${p.accent},0.12)`,
-          border: hasImage ? "1px solid rgba(255,255,255,0.18)" : `1px solid rgba(${p.accent},0.28)`,
+          color: `rgba(${s.accent},1)`,
+          background: `rgba(${s.accent},0.12)`,
+          border: `1px solid rgba(${s.accent},0.28)`,
           borderRadius: 20, padding: "4px 12px",
         }}>
-          {p.tag}
+          {s.tag}
         </span>
 
         {/* Counter */}
@@ -191,52 +119,21 @@ function WormholeCard({ p, idx }: { p: Project; idx: number }) {
         </span>
       </div>
 
-      {/* Info row */}
+      {/* Info row — phase title + description */}
       <div className="wc-info" style={{
-        padding: "20px 28px 26px",
-        display: "flex", alignItems: "flex-start", gap: 20,
-        borderTop: hasImage ? "1px solid rgba(255,255,255,0.07)" : "none",
+        padding: "22px 30px 28px",
+        borderTop: `1px solid rgba(${s.accent},0.14)`,
       }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h3 style={{
-            fontFamily: "var(--font-outfit)",
-            fontSize: "clamp(15px,1.6vw,20px)", fontWeight: 800,
-            color: "var(--t1)", letterSpacing: -0.4, marginBottom: 8, lineHeight: 1.3,
-          }}>
-            {p.title}
-          </h3>
-          <p className="wc-desc" style={{ fontSize: 12, color: "var(--t3)", lineHeight: 1.7, marginBottom: 14 }}>
-            {p.desc}
-          </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {p.tech.map(t => (
-              <span key={t} style={{
-                fontSize: 9, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase",
-                color: hasImage ? "rgba(200,200,200,0.85)" : `rgba(${p.accent},0.9)`,
-                background: hasImage ? "rgba(255,255,255,0.06)" : `rgba(${p.accent},0.08)`,
-                border: hasImage ? "1px solid rgba(255,255,255,0.14)" : `1px solid rgba(${p.accent},0.2)`,
-                borderRadius: 20, padding: "3px 10px",
-              }}>{t}</span>
-            ))}
-          </div>
-        </div>
-
-        {/* CTA */}
-        <button
-          className="wc-btn"
-          data-cursor="View →"
-          style={{
-            flexShrink: 0, marginTop: 2,
-            padding: "11px 22px",
-            background: hasImage ? "rgba(255,255,255,0.07)" : `rgba(${p.accent},0.12)`,
-            border: hasImage ? "1px solid rgba(255,255,255,0.18)" : `1px solid rgba(${p.accent},0.35)`,
-            borderRadius: 8, color: hasImage ? "rgba(255,255,255,0.88)" : `rgba(${p.accent},1)`,
-            fontSize: 10, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase",
-            cursor: "pointer", whiteSpace: "nowrap",
-          }}
-        >
-          View Project
-        </button>
+        <h3 style={{
+          fontFamily: "var(--font-outfit)",
+          fontSize: "clamp(20px,2.4vw,30px)", fontWeight: 800,
+          color: "var(--t1)", letterSpacing: -0.5, marginBottom: 10, lineHeight: 1.2,
+        }}>
+          {s.title}
+        </h3>
+        <p className="wc-desc" style={{ fontSize: 13.5, color: "var(--t3)", lineHeight: 1.75, maxWidth: 640 }}>
+          {s.desc}
+        </p>
       </div>
     </div>
   );
@@ -447,34 +344,34 @@ export default function Portfolio() {
   /* Scroll hint: fades faster so it doesn't compete with the wormhole */
   const hintOpacity = clamp01(1 - prog / 0.6);
 
-  /* ── Mobile layout: simple vertical stack showing all 3 cards ── */
+  /* ── Mobile layout: simple vertical stack showing all steps ── */
   if (isMobile) {
     return (
       <section
-        id="portfolio"
+        id="process"
         style={{ background: "transparent", padding: "clamp(60px,10vw,100px) clamp(16px,4vw,32px)", position: "relative", zIndex: 1 }}
       >
         {/* Header */}
         <div style={{ marginBottom: "clamp(36px,6vw,56px)" }}>
-          <SectionLabel label="Our Work" />
+          <SectionLabel label="How We Work" />
           <h2 style={{
             fontFamily: "var(--font-outfit)",
             fontSize: "clamp(28px,7vw,44px)", fontWeight: 900,
             color: "var(--t1)", letterSpacing: -2, marginBottom: 12, lineHeight: 1.08,
           }}>
-            Proven Results,{" "}
-            <span style={{ color: "var(--accent)" }}>Real Impact</span>
+            Our{" "}
+            <span style={{ color: "var(--accent)" }}>Proven Process</span>
           </h2>
           <p style={{ fontSize: 14, color: "var(--t3)", lineHeight: 1.8 }}>
-            A glimpse of the systems we&apos;ve shipped — each solving a critical business problem at scale.
+            Every project follows our battle-tested methodology — on time, on budget, zero surprises.
           </p>
         </div>
 
         {/* Cards — vertically stacked, same WormholeCard component */}
         <div style={{ display: "flex", flexDirection: "column", gap: 28, alignItems: "center" }}>
-          {projects.map((p, i) => (
-            <Reveal key={p.title} direction="up" delay={i * 0.12}>
-              <WormholeCard p={p} idx={i} />
+          {steps.map((s, i) => (
+            <Reveal key={s.n} direction="up" delay={i * 0.12}>
+              <WormholeCard s={s} idx={i} />
             </Reveal>
           ))}
         </div>
@@ -499,7 +396,7 @@ export default function Portfolio() {
   /* ── Desktop layout: scroll-driven wormhole animation ── */
   return (
     <section
-      id="portfolio"
+      id="process"
       ref={sectionRef}
       style={{ height: `${SCROLL_UNITS * 100}vh`, position: "relative", background: "transparent" }}
     >
@@ -514,21 +411,21 @@ export default function Portfolio() {
         pointerEvents: headerOpacity < 0.1 ? "none" : "auto",
         zIndex: 2,
       }}>
-        <SectionLabel label="Our Work" />
+        <SectionLabel label="How We Work" />
         <h2 style={{
           fontFamily: "var(--font-outfit)",
           fontSize: "clamp(28px,4vw,52px)", fontWeight: 900,
           color: "var(--t1)", letterSpacing: -2, marginBottom: 12,
           textShadow: "0 2px 4px rgba(0,0,0,0.92), 0 10px 48px rgba(0,0,0,0.55)",
         }}>
-          Proven Results,{" "}
-          <span style={{ color: "var(--accent)" }}>Real Impact</span>
+          Our{" "}
+          <span style={{ color: "var(--accent)" }}>Proven Process</span>
         </h2>
         <p style={{
           fontSize: 15, color: "var(--t3)", maxWidth: 520, lineHeight: 1.8,
           textShadow: "0 1px 3px rgba(0,0,0,0.9)",
         }}>
-          A glimpse of the systems we&apos;ve shipped — each solving a critical business problem at scale.
+          Every project follows our battle-tested methodology — on time, on budget, zero surprises.
         </p>
       </div>
 
@@ -536,15 +433,15 @@ export default function Portfolio() {
       <div style={{ position: "sticky", top: 0, height: "100vh", overflow: "hidden" }}>
 
         {/* ── Portal wormhole rings — behind cards, independent of card scale ── */}
-        {projects.map((p, i) => {
+        {steps.map((s, i) => {
           const lt = clamp01((prog - i * UNITS_PER_CARD) / UNITS_PER_CARD);
           /* Render during entry + brief post-breakthrough snap phase */
           if (lt <= 0 || lt > 0.88) return null;
-          return <PortalEffect key={`portal-${i}`} localT={lt} accent={p.accent} vpW={vpW} />;
+          return <PortalEffect key={`portal-${i}`} localT={lt} accent={s.accent} vpW={vpW} />;
         })}
 
-        {/* ── Project cards ─────────────────────────────────────────────── */}
-        {projects.map((p, i) => {
+        {/* ── Process step cards ────────────────────────────────────────── */}
+        {steps.map((s, i) => {
           /* localT: spread over UNITS_PER_CARD scroll units so entry feels slow and cinematic.
              At section entry (prog=0) localT=0 — card is invisible. Grows as user scrolls. */
           const localT = clamp01((prog - i * UNITS_PER_CARD) / UNITS_PER_CARD);
@@ -577,7 +474,7 @@ export default function Portfolio() {
 
           return (
             <div
-              key={p.title}
+              key={s.n}
               style={{
                 position: "absolute",
                 left: "50%", top: "50%",
@@ -587,7 +484,7 @@ export default function Portfolio() {
                 willChange: "transform, opacity",
               }}
             >
-              <WormholeCard p={p} idx={i} />
+              <WormholeCard s={s} idx={i} />
             </div>
           );
         })}
@@ -600,7 +497,7 @@ export default function Portfolio() {
           opacity: Math.min(1, 0.5 + prog * 4),
           zIndex: 10,
         }}>
-          {projects.map((_, i) => {
+          {steps.map((_, i) => {
             const lt     = clamp01((prog - i * UNITS_PER_CARD) / UNITS_PER_CARD);
             const active = lt > 0.02 && lt < 0.90;
             const done   = lt >= 0.90;

@@ -680,8 +680,8 @@ function Scene() {
         _statsBlend = statsProg.current;
       }
 
-      /* portfolio tunnel */
-      const portEl = document.getElementById("portfolio");
+      /* wormhole tunnel — synced to the wormhole section (now #process) */
+      const portEl = document.getElementById("process");
       if (portEl) {
         const rect  = portEl.getBoundingClientRect();
         const raw3  = (window.innerHeight * 0.78 - rect.top) / (window.innerHeight * 0.52);
