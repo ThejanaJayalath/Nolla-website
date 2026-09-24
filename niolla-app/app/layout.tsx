@@ -7,14 +7,20 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.niolla.tech"),
   title: "NIOLLA — Next-Gen Software Solutions | Sri Lanka",
   description:
     "NIOLLA builds custom ERP, CRM, POS & Mobile Apps for Finance, Retail & Insurance sectors. Sri Lanka's premier software engineering company.",
   keywords: ["ERP", "CRM", "POS", "Mobile App", "Software", "Sri Lanka", "Niolla"],
+  alternates: {
+    canonical: "https://www.niolla.tech",
+  },
   openGraph: {
     title: "NIOLLA — Next-Gen Software Solutions",
     description: "Transform your business with custom ERP, POS, CRM and Mobile Apps built for scale.",
     type: "website",
+    siteName: "NIOLLA",
+    url: "https://www.niolla.tech",
   },
 };
 
