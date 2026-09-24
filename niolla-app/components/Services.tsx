@@ -410,48 +410,63 @@ function IDECard({ s, i }: { s: typeof services[0]; i: number }) {
   const [phase, setPhase]         = useState<Phase>("idle");
   const [loadPct, setLoadPct]     = useState(0);
   const [showInfo, setShowInfo]   = useState(false);
-  const rafRef    = useRef<number | null>(null);
-  const startRef  = useRef<number | null>(null);
-  const hovering  = useRef(false);
+  const rafRef     = useRef<number | null>(null);
+  const startRef   = useRef<number | null>(null);
+  const startedRef = useRef(false);              // guards against starting the load twice
+  const cardRef    = useRef<HTMLDivElement>(null);
   const LOAD_DURATION = 2000; // ms to fill bar
 
   /* typing only runs in idle phase */
   const displayed = useTypingEffect(s.code, phase === "idle");
 
+  /* Fills the loading bar over LOAD_DURATION, then flips to the video card.
+     Runs on its own — no cursor required. Idempotent via startedRef. */
   const startLoad = useCallback(() => {
-    if (phase === "loaded") return;
-    hovering.current = true;
-    startRef.current = performance.now() - (loadPct / 100) * LOAD_DURATION;
+    if (phase === "loaded" || startedRef.current) return;
+    startedRef.current = true;
+    startRef.current = performance.now();
 
     const tick = (now: number) => {
-      if (!hovering.current) return;
       const pct = Math.min(((now - startRef.current!) / LOAD_DURATION) * 100, 100);
       setLoadPct(pct);
       if (pct >= 100) { setPhase("loaded"); return; }
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
-  }, [phase, loadPct]);
-
-  const stopLoad = useCallback(() => {
-    hovering.current = false;
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    if (phase !== "loaded") setLoadPct(0); // reset on leave
   }, [phase]);
+
+  /* Auto-start the 2s load as soon as the terminal scrolls into view — no hover needed. */
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || phase === "loaded") return;
+    const io = new IntersectionObserver(
+      entries => {
+        if (entries.some(e => e.isIntersecting)) {
+          startLoad();
+          io.disconnect();
+        }
+      },
+      { threshold: 0.3 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [phase, startLoad]);
+
+  /* Cancel any in-flight animation frame on unmount */
+  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
 
   /* ── Idle — IDE view ─────────────────────────────────────────────────── */
   if (phase === "idle") {
     return (
       <Reveal delay={i * 0.07} direction="up">
         <div
-          onMouseEnter={startLoad}
+          ref={cardRef}
           onMouseMove={e => {
             const el = e.currentTarget;
             el.style.borderColor = "rgba(255,255,255,0.18)";
             el.style.boxShadow   = "0 28px 70px rgba(0,0,0,0.7), 0 0 24px rgba(255,255,255,0.05)";
           }}
           onMouseLeave={e => {
-            stopLoad();
             const el = e.currentTarget;
             el.style.borderColor = "rgba(255,255,255,0.08)";
             el.style.boxShadow   = "0 24px 60px rgba(0,0,0,0.6)";
