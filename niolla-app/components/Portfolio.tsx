@@ -51,90 +51,71 @@ function easeOutBack(t: number): number {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
-/* ── Wormhole card — a single process phase emerging from the portal ─────────── */
+/* ── Wormhole content — a single process phase, CHROMELESS so the dot-matrix and
+   cosmic background show straight through. No card / box / panel — just floating
+   text framed by the portal ring overlay. ── */
 function WormholeCard({ s, idx }: { s: Step; idx: number }) {
   return (
     <div style={{
-      width: "min(860px, 88vw)",
-      background: "rgba(5,8,16,0.90)",
-      backdropFilter: "blur(28px)",
-      WebkitBackdropFilter: "blur(28px)",
-      border: `1px solid rgba(${s.accent},0.24)`,
-      borderRadius: 16, overflow: "hidden",
-      boxShadow: `0 0 100px rgba(${s.accent},0.14), 0 40px 80px rgba(0,0,0,0.88), inset 0 1px 0 rgba(255,255,255,0.06)`,
+      width: "min(760px, 86vw)",
+      padding: "0 24px",
+      textAlign: "center",
+      position: "relative",
+      /* intentionally NO background / border / boxShadow / backdropFilter */
     }}>
-
-      {/* Hero zone — giant ghosted phase number + accent glow */}
+      {/* Top labels — phase tag · counter */}
       <div style={{
-        aspectRatio: "16/6.5",
-        background: `radial-gradient(circle at 50% 45%, rgba(${s.accent},0.13) 0%, transparent 62%), #05070d`,
-        display: "flex", alignItems: "center", justifyContent: "center",
-        position: "relative", overflow: "hidden",
+        display: "flex", justifyContent: "center", alignItems: "center", gap: 14,
+        marginBottom: 22,
       }}>
-        {/* Giant outlined phase number */}
         <span style={{
-          fontFamily: "var(--font-outfit)",
-          fontSize: "clamp(96px, 15vw, 190px)", fontWeight: 900, lineHeight: 1,
-          letterSpacing: "-0.04em",
-          color: "transparent",
-          WebkitTextStroke: `1.5px rgba(${s.accent},0.5)`,
-          userSelect: "none", position: "relative", zIndex: 1,
-        }}>
-          {s.n}
-        </span>
-
-        {/* Accent glow orb */}
-        <div style={{
-          position: "absolute", width: 420, height: 420, borderRadius: "50%",
-          background: `radial-gradient(circle, rgba(${s.accent},0.10) 0%, transparent 70%)`,
-          top: "50%", left: "50%", transform: "translate(-50%,-50%)", pointerEvents: "none",
-        }} />
-        {/* Bottom fade */}
-        <div style={{
-          position: "absolute", inset: 0, zIndex: 2,
-          background: "linear-gradient(180deg, transparent 55%, rgba(5,8,16,0.9) 100%)",
-          pointerEvents: "none",
-        }} />
-
-        {/* Tag */}
-        <span style={{
-          position: "absolute", top: 16, left: 16, zIndex: 3,
-          fontSize: 8, fontWeight: 800, letterSpacing: ".15em", textTransform: "uppercase",
+          fontSize: 10, fontWeight: 800, letterSpacing: ".22em", textTransform: "uppercase",
           color: `rgba(${s.accent},1)`,
-          background: `rgba(${s.accent},0.12)`,
-          border: `1px solid rgba(${s.accent},0.28)`,
-          borderRadius: 20, padding: "4px 12px",
+          textShadow: `0 0 20px rgba(${s.accent},0.7)`,
         }}>
           {s.tag}
         </span>
-
-        {/* Counter */}
+        <span style={{ width: 4, height: 4, borderRadius: "50%", background: `rgba(${s.accent},0.6)` }} />
         <span style={{
-          position: "absolute", top: 16, right: 16, zIndex: 3,
           fontSize: 11, fontWeight: 700, letterSpacing: ".2em",
-          color: "rgba(255,255,255,0.22)",
-          fontFamily: "var(--font-outfit)",
+          color: "rgba(255,255,255,0.35)", fontFamily: "var(--font-outfit)",
         }}>
-          {String(idx + 1).padStart(2, "0")}&nbsp;/&nbsp;{String(N).padStart(2, "0")}
+          {String(idx + 1).padStart(2, "0")} / {String(N).padStart(2, "0")}
         </span>
       </div>
 
-      {/* Info row — phase title + description */}
-      <div className="wc-info" style={{
-        padding: "22px 30px 28px",
-        borderTop: `1px solid rgba(${s.accent},0.14)`,
+      {/* Giant ghost number — transparent stroke, dots stay visible through it */}
+      <div style={{
+        fontFamily: "var(--font-outfit)",
+        fontSize: "clamp(88px, 15vw, 190px)", fontWeight: 900, lineHeight: 1,
+        letterSpacing: "-0.04em",
+        color: "transparent",
+        WebkitTextStroke: `1.5px rgba(${s.accent},0.55)`,
+        userSelect: "none",
+        marginBottom: 18,
+        filter: `drop-shadow(0 0 38px rgba(${s.accent},0.35))`,
       }}>
-        <h3 style={{
-          fontFamily: "var(--font-outfit)",
-          fontSize: "clamp(20px,2.4vw,30px)", fontWeight: 800,
-          color: "var(--t1)", letterSpacing: -0.5, marginBottom: 10, lineHeight: 1.2,
-        }}>
-          {s.title}
-        </h3>
-        <p className="wc-desc" style={{ fontSize: 13.5, color: "var(--t3)", lineHeight: 1.75, maxWidth: 640 }}>
-          {s.desc}
-        </p>
+        {s.n}
       </div>
+
+      {/* Title */}
+      <h3 style={{
+        fontFamily: "var(--font-outfit)",
+        fontSize: "clamp(30px, 4.4vw, 52px)", fontWeight: 900,
+        color: "var(--t1)", letterSpacing: -1.2, marginBottom: 18, lineHeight: 1.05,
+        textShadow: "0 2px 28px rgba(0,0,0,0.92)",
+      }}>
+        {s.title}
+      </h3>
+
+      {/* Description */}
+      <p style={{
+        fontSize: "clamp(14px, 1.4vw, 17px)", color: "rgba(255,255,255,0.74)",
+        lineHeight: 1.85, maxWidth: 560, margin: "0 auto",
+        textShadow: "0 1px 18px rgba(0,0,0,0.9)",
+      }}>
+        {s.desc}
+      </p>
     </div>
   );
 }
