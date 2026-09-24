@@ -157,10 +157,14 @@ function PortalEffect({ localT, accent, vpW }: { localT: number; accent: string;
   /* height grows with overshoot easing — the "stretch" moment */
   const ringH = 18 + heightT * (cardH + pad);
 
-  /* border-radius: large px (= circle when div is tiny) → 16px card shape */
-  const brPx = Math.max(16, (1 - portalT) * 220);
+  /* Always fully rounded (stadium/ellipse) — the portal never hardens into a card box */
+  const brPx = Math.min(ringW, ringH) / 2;
   /* border width thicker when small, hairline at full size */
   const bw   = Math.max(1, 2.5 - portalT * 1.5);
+  /* Hard ring + inner edge fade OUT over the last 40% of entry, so once the text has
+     landed at full size only the soft halo remains over the dot-matrix — no outline. */
+  const edgeFade = clamp01((1 - entryProg) / 0.4);
+  const ringGlow = glow * edgeFade;
 
   return (
     <div style={{
@@ -169,43 +173,43 @@ function PortalEffect({ localT, accent, vpW }: { localT: number; accent: string;
       pointerEvents: "none", zIndex: 0,
     }}>
 
-      {/* Wide ambient nebula halo — blurred glow behind everything */}
+      {/* Wide ambient nebula halo — soft circular glow behind the text (never boxy) */}
       {glow > 0.02 && (
         <div style={{
           position:     "absolute",
           width:        Math.max(28, ringW * 1.55),
           height:       Math.max(28, ringH * 1.55),
-          borderRadius: brPx + 50,
+          borderRadius: "50%",
           background:   `radial-gradient(ellipse, rgba(${accent},${glow * 0.13}) 0%, transparent 65%)`,
           filter:       `blur(${28 - portalT * 20}px)`,
         }} />
       )}
 
-      {/* Main portal ring */}
-      {glow > 0.02 && (
+      {/* Main portal ring — round, and faded out by the time the text lands */}
+      {ringGlow > 0.02 && (
         <div style={{
           position:     "absolute",
           width:        Math.max(18, ringW),
           height:       Math.max(18, ringH),
           borderRadius: brPx,
-          border:       `${bw}px solid rgba(${accent},${glow * 0.92})`,
+          border:       `${bw}px solid rgba(${accent},${ringGlow * 0.92})`,
           boxShadow: [
-            `0 0 ${14 + glow * 58}px rgba(${accent},${glow * 0.68})`,
-            `0 0 ${glow * 115}px rgba(${accent},${glow * 0.26})`,
-            `inset 0 0 ${glow * 28}px rgba(${accent},${glow * 0.13})`,
+            `0 0 ${14 + ringGlow * 58}px rgba(${accent},${ringGlow * 0.68})`,
+            `0 0 ${ringGlow * 115}px rgba(${accent},${ringGlow * 0.26})`,
+            `inset 0 0 ${ringGlow * 28}px rgba(${accent},${ringGlow * 0.13})`,
           ].join(","),
         }} />
       )}
 
       {/* Inner hot edge — white hairline just inside main ring */}
-      {glow > 0.18 && (
+      {ringGlow > 0.18 && (
         <div style={{
           position:     "absolute",
           width:        Math.max(10, ringW - 16),
           height:       Math.max(10, ringH - 16),
-          borderRadius: Math.max(12, brPx - 8),
-          border:       `1px solid rgba(255,255,255,${glow * 0.34})`,
-          boxShadow:    `inset 0 0 ${glow * 16}px rgba(255,255,255,${glow * 0.07})`,
+          borderRadius: brPx,
+          border:       `1px solid rgba(255,255,255,${ringGlow * 0.34})`,
+          boxShadow:    `inset 0 0 ${ringGlow * 16}px rgba(255,255,255,${ringGlow * 0.07})`,
         }} />
       )}
 
@@ -228,7 +232,7 @@ function PortalEffect({ localT, accent, vpW }: { localT: number; accent: string;
             position:     "absolute",
             width:        cardW + pad + snapT * 280,
             height:       cardH + pad + snapT * 140,
-            borderRadius: 16,
+            borderRadius: "50%",
             border:       `1px solid rgba(${accent},${(1 - snapT) * 0.60})`,
             boxShadow:    `0 0 ${16 * (1 - snapT)}px rgba(${accent},${(1 - snapT) * 0.32})`,
           }} />
@@ -237,7 +241,7 @@ function PortalEffect({ localT, accent, vpW }: { localT: number; accent: string;
               position:     "absolute",
               width:        cardW + pad + (snapT - 0.11) * 360,
               height:       cardH + pad + (snapT - 0.11) * 180,
-              borderRadius: 16,
+              borderRadius: "50%",
               border:       `1px solid rgba(${accent},${Math.max(0, 1 - snapT) * 0.40})`,
             }} />
           )}
@@ -246,7 +250,7 @@ function PortalEffect({ localT, accent, vpW }: { localT: number; accent: string;
               position:     "absolute",
               width:        cardW + pad + (snapT - 0.24) * 440,
               height:       cardH + pad + (snapT - 0.24) * 220,
-              borderRadius: 16,
+              borderRadius: "50%",
               border:       `1px solid rgba(${accent},${Math.max(0, 1 - snapT) * 0.22})`,
             }} />
           )}
