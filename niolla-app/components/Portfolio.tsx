@@ -44,12 +44,6 @@ const SCROLL_UNITS   = N * UNITS_PER_CARD; // total scroll units for the section
 function clamp01(t: number) { return Math.max(0, Math.min(1, t)); }
 function easeOutQuart(t: number) { return 1 - Math.pow(1 - t, 4); }
 function easeInCubic(t: number) { return t * t * t; }
-/* overshoots to ~1.07 — used so the portal ring height briefly exceeds card height,
-   creating the "something large pushing through a small opening" stretch */
-function easeOutBack(t: number): number {
-  const c1 = 1.70158, c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-}
 
 /* ── Wormhole content — a single process phase, CHROMELESS so the dot-matrix and
    cosmic background show straight through. No card / box / panel — just floating
@@ -120,151 +114,11 @@ function WormholeCard({ s, idx }: { s: Step; idx: number }) {
   );
 }
 
-/* ── Wormhole portal ring ─────────────────────────────────────────────────── */
-/**
- * Rendered as a full-viewport overlay OUTSIDE the card's scale transform.
- * Portal ring pre-opens ahead of the card (portalT leads cardT by ~0.055 localT),
- * height overshoots via easeOutBack (stretches taller than the card before settling),
- * then fires three staggered shockwave rings as the card pops through.
- */
-function PortalEffect({ localT, accent, vpW }: { localT: number; accent: string; vpW: number }) {
-  const ENTER    = 0.65; // must match card map ENTER constant
-  const SNAP_DUR = 0.18;
-
-  const entryProg = Math.min(localT / ENTER, 1);
-
-  /* portal ring leads the card so the opening appears before the card fills it */
-  const portalT = easeOutQuart(Math.min((localT + 0.055) / ENTER, 1));
-  /* height uses easeOutBack → briefly taller than card, then settles */
-  const heightT = Math.max(0, easeOutBack(Math.min((localT + 0.040) / ENTER, 1)));
-
-  /* glow: ramps in fast, fades immediately after breakthrough */
-  const glowIn  = Math.min(entryProg * 2.2, 1);
-  const glowOut = localT > ENTER ? Math.max(0, 1 - (localT - ENTER) / SNAP_DUR) : 1;
-  const glow    = glowIn * glowOut;
-
-  /* shockwave ripples after breakthrough */
-  const snapT = localT > ENTER ? Math.min((localT - ENTER) / 0.17, 1) : 0;
-
-  if (glow <= 0.002 && snapT >= 1) return null;
-
-  const cardW = Math.min(860, vpW * 0.88);
-  const cardH = cardW * 0.66; /* approximate card visual height */
-  const pad   = 30;
-
-  /* ring grows from tiny → card-shaped; portal leads card horizontally */
-  const ringW = 18 + portalT * (cardW + pad);
-  /* height grows with overshoot easing — the "stretch" moment */
-  const ringH = 18 + heightT * (cardH + pad);
-
-  /* Always fully rounded (stadium/ellipse) — the portal never hardens into a card box */
-  const brPx = Math.min(ringW, ringH) / 2;
-  /* border width thicker when small, hairline at full size */
-  const bw   = Math.max(1, 2.5 - portalT * 1.5);
-  /* Hard ring + inner edge fade OUT over the last 40% of entry, so once the text has
-     landed at full size only the soft halo remains over the dot-matrix — no outline. */
-  const edgeFade = clamp01((1 - entryProg) / 0.4);
-  const ringGlow = glow * edgeFade;
-
-  return (
-    <div style={{
-      position: "absolute", inset: 0,
-      display: "flex", alignItems: "center", justifyContent: "center",
-      pointerEvents: "none", zIndex: 0,
-    }}>
-
-      {/* Wide ambient nebula halo — soft circular glow behind the text (never boxy) */}
-      {glow > 0.02 && (
-        <div style={{
-          position:     "absolute",
-          width:        Math.max(28, ringW * 1.55),
-          height:       Math.max(28, ringH * 1.55),
-          borderRadius: "50%",
-          background:   `radial-gradient(ellipse, rgba(${accent},${glow * 0.13}) 0%, transparent 65%)`,
-          filter:       `blur(${28 - portalT * 20}px)`,
-        }} />
-      )}
-
-      {/* Main portal ring — round, and faded out by the time the text lands */}
-      {ringGlow > 0.02 && (
-        <div style={{
-          position:     "absolute",
-          width:        Math.max(18, ringW),
-          height:       Math.max(18, ringH),
-          borderRadius: brPx,
-          border:       `${bw}px solid rgba(${accent},${ringGlow * 0.92})`,
-          boxShadow: [
-            `0 0 ${14 + ringGlow * 58}px rgba(${accent},${ringGlow * 0.68})`,
-            `0 0 ${ringGlow * 115}px rgba(${accent},${ringGlow * 0.26})`,
-            `inset 0 0 ${ringGlow * 28}px rgba(${accent},${ringGlow * 0.13})`,
-          ].join(","),
-        }} />
-      )}
-
-      {/* Inner hot edge — white hairline just inside main ring */}
-      {ringGlow > 0.18 && (
-        <div style={{
-          position:     "absolute",
-          width:        Math.max(10, ringW - 16),
-          height:       Math.max(10, ringH - 16),
-          borderRadius: brPx,
-          border:       `1px solid rgba(255,255,255,${ringGlow * 0.34})`,
-          boxShadow:    `inset 0 0 ${ringGlow * 16}px rgba(255,255,255,${ringGlow * 0.07})`,
-        }} />
-      )}
-
-      {/* Central vanishing-point flash — tiny bright orb that precedes the card */}
-      {glow > 0.05 && entryProg < 0.55 && (
-        <div style={{
-          position:     "absolute",
-          width:        Math.max(4, (1 - entryProg) * 22),
-          height:       Math.max(4, (1 - entryProg) * 22),
-          borderRadius: "50%",
-          background:   `rgba(${accent},${glow * 0.90})`,
-          boxShadow:    `0 0 ${(1 - entryProg) * 40}px rgba(${accent},${glow * 0.80})`,
-        }} />
-      )}
-
-      {/* Three staggered shockwave rings after breakthrough */}
-      {snapT > 0 && (
-        <>
-          <div style={{
-            position:     "absolute",
-            width:        cardW + pad + snapT * 280,
-            height:       cardH + pad + snapT * 140,
-            borderRadius: "50%",
-            border:       `1px solid rgba(${accent},${(1 - snapT) * 0.60})`,
-            boxShadow:    `0 0 ${16 * (1 - snapT)}px rgba(${accent},${(1 - snapT) * 0.32})`,
-          }} />
-          {snapT > 0.11 && (
-            <div style={{
-              position:     "absolute",
-              width:        cardW + pad + (snapT - 0.11) * 360,
-              height:       cardH + pad + (snapT - 0.11) * 180,
-              borderRadius: "50%",
-              border:       `1px solid rgba(${accent},${Math.max(0, 1 - snapT) * 0.40})`,
-            }} />
-          )}
-          {snapT > 0.24 && (
-            <div style={{
-              position:     "absolute",
-              width:        cardW + pad + (snapT - 0.24) * 440,
-              height:       cardH + pad + (snapT - 0.24) * 220,
-              borderRadius: "50%",
-              border:       `1px solid rgba(${accent},${Math.max(0, 1 - snapT) * 0.22})`,
-            }} />
-          )}
-        </>
-      )}
-    </div>
-  );
-}
 
 /* ── Portfolio section ────────────────────────────────────────────────────── */
 export default function Portfolio() {
   const sectionRef = useRef<HTMLElement>(null);
   const [prog, setProg] = useState(0); // 0 → SCROLL_UNITS
-  const [vpW,  setVpW]  = useState(1200); // viewport width for portal ring sizing
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -312,14 +166,10 @@ export default function Portfolio() {
       setPortalBurst(burstVal);
       setPortalProgress(progressVal);
     };
-    const onResize = () => setVpW(window.innerWidth);
-    onResize();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
     onScroll();
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
     };
   }, []);
 
@@ -416,14 +266,6 @@ export default function Portfolio() {
 
       {/* ── Sticky viewport ─────────────────────────────────────────────── */}
       <div style={{ position: "sticky", top: 0, height: "100vh", overflow: "hidden" }}>
-
-        {/* ── Portal wormhole rings — behind cards, independent of card scale ── */}
-        {steps.map((s, i) => {
-          const lt = clamp01((prog - i * UNITS_PER_CARD) / UNITS_PER_CARD);
-          /* Render during entry + brief post-breakthrough snap phase */
-          if (lt <= 0 || lt > 0.88) return null;
-          return <PortalEffect key={`portal-${i}`} localT={lt} accent={s.accent} vpW={vpW} />;
-        })}
 
         {/* ── Process step cards ────────────────────────────────────────── */}
         {steps.map((s, i) => {
