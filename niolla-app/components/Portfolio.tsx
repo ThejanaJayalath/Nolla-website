@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { SectionLabel } from "./Services";
 import Reveal from "./Reveal";
 import { setPortalBurst, setPortalProgress } from "@/lib/sectionScroll";
@@ -115,6 +116,90 @@ function WormholeCard({ s, idx }: { s: Step; idx: number }) {
 }
 
 
+/* ── Mobile wormhole card — scroll-driven scale emergence + particle burst ── */
+function MobileWormholeCard({ s, idx }: { s: Step; idx: number }) {
+  const wrapRef    = useRef<HTMLDivElement>(null);
+  const cardRef    = useRef<HTMLDivElement>(null);
+  const enteredRef = useRef(false);
+  const [entered, setEntered] = useState(false);
+
+  const { scrollYProgress } = useScroll({
+    target: wrapRef,
+    offset: ["start 92%", "center 54%"],
+  });
+
+  const scale   = useTransform(scrollYProgress, [0, 0.72], [0.015, 1]);
+  const opacity = useTransform(scrollYProgress, [0, 0.35], [0, 1]);
+
+  useEffect(() => {
+    const unsub = scrollYProgress.on("change", v => {
+      /* drive the existing 3-D particle wave-ring system */
+      if (v > 0 && v < 1) {
+        const t = Math.min(v / 0.72, 1);
+        setPortalBurst(Math.sin(t * Math.PI) * 0.78);
+        setPortalProgress(t);
+      }
+
+      /* chromatic aberration — red/blue shadow split during entry, clears on arrival */
+      if (cardRef.current) {
+        const offset = Math.max(0, (1 - Math.min(v / 0.70, 1)) * 5);
+        cardRef.current.style.filter = offset > 0.15
+          ? `drop-shadow(${offset.toFixed(2)}px 0 2px rgba(255,40,140,0.55)) drop-shadow(-${offset.toFixed(2)}px 0 2px rgba(0,200,255,0.55))`
+          : "";
+      }
+
+      /* one-shot ring burst trigger */
+      if (v > 0.08 && !enteredRef.current) {
+        enteredRef.current = true;
+        setEntered(true);
+      }
+    });
+    return unsub;
+  }, [scrollYProgress]);
+
+  return (
+    <div ref={wrapRef} style={{
+      position: "relative", minHeight: "76vh",
+      display: "flex", alignItems: "center", justifyContent: "center",
+    }}>
+
+      {/* Portal ring burst — fires once on first entry */}
+      {entered && (
+        <div style={{
+          position: "absolute", inset: 0,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          pointerEvents: "none",
+        }}>
+          {[62, 128, 206, 296].map((r, i) => (
+            <div key={i} style={{
+              position: "absolute",
+              width: r * 2, height: r * 2,
+              borderRadius: "50%",
+              border: `1px solid rgba(${s.accent},${0.88 - i * 0.17})`,
+              boxShadow: `0 0 ${Math.round(r * 0.2)}px rgba(${s.accent},0.45)`,
+              animation: `mRingBurst 1.4s cubic-bezier(.15,.85,.25,1) ${(i * 0.11).toFixed(2)}s forwards`,
+            }} />
+          ))}
+          {/* Event horizon disc */}
+          <div style={{
+            position: "absolute",
+            width: 54, height: 54,
+            borderRadius: "50%",
+            background: `radial-gradient(circle, rgba(${s.accent},0.92) 0%, rgba(${s.accent},0.28) 44%, transparent 70%)`,
+            boxShadow: `0 0 32px rgba(${s.accent},0.55), 0 0 70px rgba(${s.accent},0.20)`,
+            animation: "mHorizonBurst 1.0s ease-out forwards",
+          }} />
+        </div>
+      )}
+
+      {/* Card — scale from vanishing point + chromatic aberration ref */}
+      <motion.div ref={cardRef} style={{ scale, opacity }}>
+        <WormholeCard s={s} idx={idx} />
+      </motion.div>
+    </div>
+  );
+}
+
 /* ── Portfolio section ────────────────────────────────────────────────────── */
 export default function Portfolio() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -202,26 +287,23 @@ export default function Portfolio() {
           </p>
         </div>
 
-        {/* Cards — vertically stacked, same WormholeCard component */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 28, alignItems: "center" }}>
+        {/* Wormhole cards — each emerges from vanishing point on scroll */}
+        <div style={{ display: "flex", flexDirection: "column" }}>
           {steps.map((s, i) => (
-            <Reveal key={s.n} direction="up" delay={i * 0.12}>
-              <WormholeCard s={s} idx={i} />
-            </Reveal>
+            <MobileWormholeCard key={s.n} s={s} idx={i} />
           ))}
         </div>
 
         <style>{`
-          .wc-info {
-            flex-direction: column !important;
-            gap: 16px !important;
-            padding: 16px 20px 20px !important;
+          @keyframes mRingBurst {
+            0%   { transform: scale(0.08); opacity: 1; }
+            65%  { opacity: 0.55; }
+            100% { transform: scale(1);    opacity: 0; }
           }
-          .wc-btn {
-            width: 100% !important;
-            margin-top: 0 !important;
-            padding: 12px !important;
-            text-align: center !important;
+          @keyframes mHorizonBurst {
+            0%   { opacity: 1;   transform: scale(0.25); }
+            55%  { opacity: 0.75; }
+            100% { opacity: 0;   transform: scale(1.8);  }
           }
         `}</style>
       </section>
