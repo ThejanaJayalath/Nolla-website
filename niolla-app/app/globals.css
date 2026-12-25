@@ -148,3 +148,26 @@ html[data-theme="light"] .tcard, html[data-theme="light"] .pcard{
   box-shadow: 0 24px 60px rgba(222,230,250,.55), 0 2px 0 rgba(255,255,255,.12) inset !important; }
 html[data-theme="light"] .tcard:hover, html[data-theme="light"] .pcard:hover{
   box-shadow: 0 34px 80px rgba(222,230,250,.75), 0 0 0 1px rgba(var(--a),.35) !important; }
+
+/* ─── Shared 3-D glass card (Industries / Launches / Built-to-last) ──────── */
+.g3d{ position:relative; height:100%; border-radius:22px; padding:22px 20px 20px; display:flex; flex-direction:column; overflow:hidden; isolation:isolate;
+  background:linear-gradient(155deg, rgba(22,26,40,.72), rgba(8,10,18,.62)); backdrop-filter:blur(12px) saturate(1.2); -webkit-backdrop-filter:blur(12px) saturate(1.2);
+  box-shadow:0 26px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); transition:box-shadow .4s, transform .5s var(--ease); transform-style:preserve-3d; }
+.g3d::before{ content:""; position:absolute; inset:0; border-radius:inherit; padding:1.1px; pointer-events:none; z-index:3;
+  background:conic-gradient(from var(--ang,0deg), transparent, rgba(var(--a,140,190,255),.9) 16%, transparent 34%, transparent 66%, rgba(var(--a,140,190,255),.45) 82%, transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; animation:g3dSpin 9s linear infinite; }
+@property --ang{ syntax:'<angle>'; initial-value:0deg; inherits:false; }
+@keyframes g3dSpin{ to{ --ang:360deg } }
+.g3d::after{ content:""; position:absolute; width:220px; height:220px; top:-90px; right:-70px; border-radius:50%; pointer-events:none; z-index:0;
+  background:radial-gradient(circle, rgba(var(--a,140,190,255),.28), transparent 65%); transition:transform .6s var(--ease), opacity .4s; }
+.g3d:hover{ box-shadow:0 36px 90px rgba(0,0,0,.65), 0 0 70px rgba(var(--a,140,190,255),.22), inset 0 1px 0 rgba(255,255,255,.14); }
+.g3d:hover::after{ transform:scale(1.4); }
+.g3d > *{ position:relative; z-index:2; }
+.g3d .g-tag{ align-self:flex-start; font-size:9px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:rgb(var(--a,140,190,255));
+  background:rgba(var(--a,140,190,255),.1); border:1px solid rgba(var(--a,140,190,255),.3); padding:4px 11px; border-radius:99px; transform:translateZ(24px); }
+.g3d h3{ font-family:var(--font-outfit); font-size:19px; font-weight:800; color:#fff; letter-spacing:-.4px; line-height:1.25; margin:14px 0 8px; transform:translateZ(36px); }
+.g3d p{ font-size:12.5px; line-height:1.65; color:rgba(255,255,255,.58); transform:translateZ(14px); }
+.g3d .g-chip{ font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:rgb(var(--a,140,190,255)); background:rgba(var(--a,140,190,255),.09);
+  border:1px solid rgba(var(--a,140,190,255),.22); border-radius:99px; padding:3px 10px; }
+html[data-theme="light"] .g3d{ box-shadow:0 22px 60px rgba(222,230,250,.6), 0 2px 0 rgba(255,255,255,.12) inset; }
+@media (prefers-reduced-motion: reduce){ .g3d::before{ animation:none } }

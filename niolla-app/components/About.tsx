@@ -431,8 +431,9 @@ export default function About() {
               <span style={{ color:"var(--accent)" }}>NIOLLA</span>
             </h2>
             <p style={{ fontSize:14, color:"#52525b", lineHeight:1.80, maxWidth:440, margin:"0 auto" }}>
-              A lean, senior team with one mission — engineering software that
-              outlasts trends and scales with your ambition.
+              A growing team of skilled professionals with deep experience in finance,
+              e-commerce, insurance and management systems — building software that
+              businesses rely on.
             </p>
           </div>
         </Reveal>

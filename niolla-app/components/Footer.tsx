@@ -175,7 +175,7 @@ export default function Footer() {
                 {[
                   { icon: "✉", val: "contact@niolla.tech", href: "mailto:contact@niolla.tech" },
                   { icon: "📞", val: "+94 77 665 1638", href: "tel:+94776651638" },
-                  { icon: "📍", val: "Kurunegala, Sri Lanka", href: "#" },
+                  { icon: "📍", val: "Pothuhera, Sri Lanka", href: "#" },
                 ].map(item => (
                   <a key={item.val} href={item.href}
                     style={{ display: "flex", alignItems: "center", gap: 10,

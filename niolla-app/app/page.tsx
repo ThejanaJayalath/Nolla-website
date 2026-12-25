@@ -5,7 +5,9 @@ import Preloader from "@/components/Preloader";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import TrustBar from "@/components/TrustBar";
-import Services from "@/components/Services";
+import Industries from "@/components/Industries";
+import Launches from "@/components/Launches";
+import BuiltToLast from "@/components/BuiltToLast";
 import Stats from "@/components/Stats";
 import Portfolio from "@/components/Portfolio";
 import Process from "@/components/Process";
@@ -63,10 +65,12 @@ export default function Home() {
       <main className="relative z-10">
         <Hero />
         <TrustBar />
-        <Services />
         <Stats />
         <Portfolio />
+        <Industries />
         <Process />
+        <Launches />
+        <BuiltToLast />
         <Testimonials />
         <About />
         <TechStack />

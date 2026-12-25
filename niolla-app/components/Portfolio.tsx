@@ -4,45 +4,60 @@ import ProcessMobile from "./ProcessMobile";
 import { SectionLabel } from "./Services";
 import { setPortalBurst, setPortalProgress } from "@/lib/sectionScroll";
 
-/* ── Process step data ────────────────────────────────────────────────────── */
-const steps = [
-  {
-    n: "01",
-    title: "Discovery",
-    points: ["Workshops","KPIs","Roadmap"],
-    desc: "Deep-dive into your business goals and technical needs. We map every workflow and define measurable KPIs before writing a single line of code.",
-    tag: "Phase 01",
-    accent: "64,140,255",
-  },
-  {
-    n: "02",
-    title: "Design",
-    points: ["UI / UX","Architecture","Prototype"],
-    desc: "UI/UX wireframes, system architecture, and database schema. You approve every screen before development starts — no surprises.",
-    tag: "Phase 02",
-    accent: "150,110,255",
-  },
-  {
-    n: "03",
-    title: "Development",
-    points: ["Agile sprints","Weekly demos","QA"],
-    desc: "Agile sprints with weekly demos. Clean, documented code with automated testing and security reviews at every milestone.",
-    tag: "Phase 03",
-    accent: "40,190,170",
-  },
-  {
-    n: "04",
-    title: "Deployment",
-    points: ["Go-live","Training","Support"],
-    desc: "Smooth production launch with staff training and full handover. We don't vanish after go-live — we're your long-term tech partner.",
-    tag: "Phase 04",
-    accent: "255,170,60",
-  },
+/* ── Wormhole sequence ───────────────────────────────────────────────────────
+   6 Niolla-owned products fly through first (glass 3-D cards), then the 5-step
+   delivery process from the 2026 company portfolio. ── */
+type Item = {
+  kind: "product" | "phase";
+  n: string; title: string; tag: string; accent: string;
+  desc: string; points: string[]; meta?: string;
+};
+const steps: Item[] = [
+  { kind: "product", n: "01", tag: "Insurance", title: "InsureEase", accent: "64,140,255",
+    meta: "Customer · LOLC Life Assurance",
+    desc: "Our life insurance management system for web and mobile — plan selection, onboarding, policies, claims and payments in one place.",
+    points: ["AI plan recommendation", "Real-time claims", "24/7 AI chat"] },
+  { kind: "product", n: "02", tag: "Point of sale", title: "PositiQ · NIOLLA POS", accent: "40,190,170",
+    meta: "170+ locations island-wide",
+    desc: "Local-first sales and inventory for shops with unreliable power or internet. Multi-branch billing with real-time analytics.",
+    points: ["Works offline", "Multi-branch", "Live analytics"] },
+  { kind: "product", n: "03", tag: "CRM", title: "NEXACHAT", accent: "150,110,255",
+    meta: "One shared team inbox",
+    desc: "Leads, customers and one inbox for WhatsApp, Facebook, Instagram, Telegram and web chat.",
+    points: ["WhatsApp", "Instagram", "Telegram"] },
+  { kind: "product", n: "04", tag: "Distribution", title: "NDE", accent: "255,170,60",
+    meta: "Niolla Distributed Engine",
+    desc: "Stock, orders, routes and collections for distributors and wholesalers, with secure passcode sign-in.",
+    points: ["Routes", "Collections", "Orders"] },
+  { kind: "product", n: "05", tag: "Internal tool", title: "Niolla Desk", accent: "255,120,160",
+    meta: "Our own management workspace",
+    desc: "Inquiries, proposals, projects, tasks, work logs, meetings and team performance together in one workspace.",
+    points: ["Proposals", "Projects", "Work logs"] },
+  { kind: "product", n: "06", tag: "Travel", title: "Niolla Travels", accent: "90,200,255",
+    meta: "travels.niolla.tech",
+    desc: "A CRM for travel agencies — bookings, customers and staff with secure sign-in for every user.",
+    points: ["Bookings", "Customers", "Staff"] },
+
+  { kind: "phase", n: "01", tag: "Phase 01", title: "Discover", accent: "64,140,255",
+    desc: "We learn how your business works and what you need the system to do — before a single screen is drawn.",
+    points: ["Workshops", "Goals", "Roadmap"] },
+  { kind: "phase", n: "02", tag: "Phase 02", title: "Define", accent: "150,110,255",
+    desc: "You receive a written requirements document (SRS) with scope, timeline and cost, so you always know what is being built and for how much.",
+    points: ["SRS document", "Scope", "Cost & timeline"] },
+  { kind: "phase", n: "03", tag: "Phase 03", title: "Design", accent: "40,190,170",
+    desc: "Screens are designed and reviewed with you before development starts — no surprises.",
+    points: ["UI / UX", "Review", "Approval"] },
+  { kind: "phase", n: "04", tag: "Phase 04", title: "Build", accent: "255,170,60",
+    desc: "Agile development in stages, tested as we go, with regular progress updates.",
+    points: ["Agile sprints", "Testing", "Updates"] },
+  { kind: "phase", n: "05", tag: "Phase 05", title: "Launch", accent: "110,235,190",
+    desc: "We deploy the system and stay on to support and improve it — we're your long-term tech partner.",
+    points: ["Go-live", "Support", "Improve"] },
 ];
 
-type Step = typeof steps[0];
+type Step = Item;
 const N              = steps.length;
-const UNITS_PER_CARD = 1.5;  // scroll units per card — controls how long the entry feels
+const UNITS_PER_CARD = 1.15;  // scroll units per card — controls how long the entry feels
 const SCROLL_UNITS   = N * UNITS_PER_CARD; // total scroll units for the section
 
 function clamp01(t: number) { return Math.max(0, Math.min(1, t)); }
@@ -52,7 +67,47 @@ function easeInCubic(t: number) { return t * t * t; }
 /* ── Wormhole content — a single process phase, CHROMELESS so the dot-matrix and
    cosmic background show straight through. No card / box / panel — just floating
    text framed by the portal ring overlay. ── */
+function ProductWormholeCard({ s, idx }: { s: Step; idx: number }) {
+  return (
+    <div style={{
+      width: "min(640px, 88vw)", position: "relative", padding: "clamp(22px,3vw,38px)", borderRadius: 28,
+      background: "linear-gradient(155deg, rgba(24,28,44,.78), rgba(8,9,16,.72))",
+      border: `1px solid rgba(${s.accent},.42)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)",
+      boxShadow: `0 40px 110px rgba(0,0,0,.65), 0 0 90px rgba(${s.accent},.22), inset 0 1px 0 rgba(255,255,255,.1)`,
+      overflow: "hidden", textAlign: "left",
+    }}>
+      <div style={{ position: "absolute", top: -90, right: -70, width: 280, height: 280, borderRadius: "50%",
+        background: `radial-gradient(circle, rgba(${s.accent},.38), transparent 65%)`, pointerEvents: "none" }} />
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: ".2em", textTransform: "uppercase", color: `rgb(${s.accent})`,
+          background: `rgba(${s.accent},.12)`, border: `1px solid rgba(${s.accent},.35)`, padding: "5px 13px", borderRadius: 99 }}>
+          {s.tag}
+        </span>
+        <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".2em", color: "rgba(255,255,255,.4)", fontFamily: "var(--font-outfit)" }}>
+          PRODUCT {String(idx + 1).padStart(2, "0")} / 06
+        </span>
+      </div>
+      <h3 style={{ position: "relative", fontFamily: "var(--font-outfit)", fontSize: "clamp(34px,4.6vw,60px)", fontWeight: 900,
+        color: "#fff", letterSpacing: -1.6, lineHeight: 1.02, marginBottom: 8, textShadow: `0 0 50px rgba(${s.accent},.45)` }}>
+        {s.title}
+      </h3>
+      {s.meta && <div style={{ position: "relative", fontSize: 11, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase",
+        color: `rgba(${s.accent},.95)`, marginBottom: 16 }}>{s.meta}</div>}
+      <p style={{ position: "relative", fontSize: "clamp(14px,1.3vw,16px)", lineHeight: 1.8, color: "rgba(255,255,255,.72)", marginBottom: 20, maxWidth: 520 }}>
+        {s.desc}
+      </p>
+      <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {s.points.map(pt => (
+          <span key={pt} style={{ fontSize: 10, fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase", color: `rgb(${s.accent})`,
+            background: `rgba(${s.accent},.09)`, border: `1px solid rgba(${s.accent},.28)`, borderRadius: 99, padding: "5px 13px" }}>{pt}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function WormholeCard({ s, idx }: { s: Step; idx: number }) {
+  if (s.kind === "product") return <ProductWormholeCard s={s} idx={idx} />;
   return (
     <div style={{
       width: "min(760px, 86vw)",
@@ -78,7 +133,7 @@ function WormholeCard({ s, idx }: { s: Step; idx: number }) {
           fontSize: 11, fontWeight: 700, letterSpacing: ".2em",
           color: "rgba(255,255,255,0.35)", fontFamily: "var(--font-outfit)",
         }}>
-          {String(idx + 1).padStart(2, "0")} / {String(N).padStart(2, "0")}
+          {String(idx - 5).padStart(2, "0")} / 05
         </span>
       </div>
 
@@ -181,6 +236,7 @@ function ProcessDesktop() {
       ref={sectionRef}
       style={{ height: `${SCROLL_UNITS * 100}vh`, position: "relative", background: "transparent" }}
     >
+      <span id="services" aria-hidden style={{ position: "absolute", top: 0, left: 0 }} />
       {/* ── Header — outside sticky so portal glow cannot bleed into it.
            position:absolute inside the 300vh section; scrolls away naturally as
            the user progresses into the wormhole, and fades via headerOpacity. ── */}
@@ -192,21 +248,21 @@ function ProcessDesktop() {
         pointerEvents: headerOpacity < 0.1 ? "none" : "auto",
         zIndex: 2,
       }}>
-        <SectionLabel label="How We Work" />
+        <SectionLabel label="Built by Niolla" />
         <h2 style={{
           fontFamily: "var(--font-outfit)",
           fontSize: "clamp(28px,4vw,52px)", fontWeight: 900,
           color: "var(--t1)", letterSpacing: -2, marginBottom: 12,
           textShadow: "0 2px 4px rgba(0,0,0,0.92), 0 10px 48px rgba(0,0,0,0.55)",
         }}>
-          Our{" "}
+          Our Products &amp;{" "}
           <span style={{ color: "var(--accent)" }}>Proven Process</span>
         </h2>
         <p style={{
           fontSize: 15, color: "var(--t3)", maxWidth: 520, lineHeight: 1.8,
           textShadow: "0 1px 3px rgba(0,0,0,0.9)",
         }}>
-          Every project follows our battle-tested methodology — on time, on budget, zero surprises.
+          Six products we own and run, then the five-step process behind every system we deliver.
         </p>
       </div>
 
@@ -247,7 +303,7 @@ function ProcessDesktop() {
 
           return (
             <div
-              key={s.n}
+              key={s.kind + s.n}
               style={{
                 position: "absolute",
                 left: "50%", top: "50%",

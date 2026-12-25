@@ -85,7 +85,7 @@ export default function Contact() {
             {[
               { icon:"✉️", label:"Email",     val:"contact@niolla.tech" },
               { icon:"💬", label:"WhatsApp",  val:"+94 77 665 1638" },
-              { icon:"📍", label:"Location",  val:"Kurunegala, Sri Lanka" },
+              { icon:"📍", label:"Location",  val:"Pothuhera, Sri Lanka" },
             ].map(d => (
               <div key={d.label} style={{ display:"flex", alignItems:"center", gap:16, marginBottom:18 }}>
                 <div style={{ width:44, height:44, flexShrink:0,
