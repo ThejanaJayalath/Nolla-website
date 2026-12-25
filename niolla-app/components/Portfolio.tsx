@@ -350,7 +350,7 @@ export default function Portfolio() {
   }, []);
 
   if (mode === "mobile") return <ProcessMobile steps={steps} />;
-  if (mode === "desktop") return <ProcessDesktop />;
+  if (mode === "desktop") return <ProcessMobile steps={steps} wide />;
   /* before hydration: reserve the section so scroll position doesn't jump */
   return <section id="process" style={{ height: "100svh", background: "transparent" }} />;
 }

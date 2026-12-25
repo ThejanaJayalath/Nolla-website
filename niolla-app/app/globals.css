@@ -103,3 +103,23 @@ section { position: relative; z-index: 1; }
 
 /* phones: the roaming dot-spider walks *behind* the copy, never over it */
 @media (max-width: 767px) { .dot-spider { z-index: 0 !important; opacity: .5; } }
+
+
+/* ─── Button animation layer ─────────────────────────────────────────────── */
+.fx-ripple{ position:absolute; border-radius:50%; pointer-events:none; background:currentColor; opacity:.28;
+  transform:scale(0); animation:fxRipple .7s cubic-bezier(.16,1,.3,1) forwards; mix-blend-mode:overlay; }
+@keyframes fxRipple{ to{ transform:scale(1); opacity:0; } }
+main button, form button, .theme-toggle{ transition: transform .35s var(--ease), box-shadow .35s, filter .35s; }
+@media (hover:hover){
+  main button:hover, form button:hover{ transform:translateY(-3px) scale(1.035); filter:brightness(1.1) saturate(1.1); box-shadow:0 14px 34px rgba(120,170,255,.22); }
+  .theme-toggle:hover{ transform:rotate(18deg) scale(1.1); box-shadow:0 0 22px rgba(160,200,255,.45); }
+}
+main button:active, form button:active, .theme-toggle:active{ transform:scale(.95); transition-duration:.1s; }
+main button:focus-visible, nav button:focus-visible{ outline:2px solid rgba(140,190,255,.9); outline-offset:3px; }
+
+/* ─── Light theme ──────────────────────────────────────────────────────────
+   The whole page (incl. the WebGL particle layer) is rendered inverted, then
+   media is flipped back so photos, screenshots and the logo keep true colour. */
+html[data-theme="light"]{ background:#fff; filter:invert(1) hue-rotate(180deg); }
+html[data-theme="light"] img, html[data-theme="light"] video, html[data-theme="light"] .keep-colors{ filter:invert(1) hue-rotate(180deg); }
+html.theme-anim, html.theme-anim *{ transition: background-color .6s, color .6s, border-color .6s, filter .6s !important; }

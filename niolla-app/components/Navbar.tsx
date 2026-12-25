@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import ThemeToggle from "./ThemeToggle";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLenis } from "./LenisProvider";
@@ -93,8 +94,10 @@ export default function Navbar() {
 
   /* Lock body scroll when mobile menu is open */
   useEffect(() => {
-    document.body.style.overflow = mobile ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    /* only touch the Y axis — the X axis is clipped inline in layout.tsx and
+       clearing the `overflow` shorthand would wipe that and break sticky */
+    document.body.style.overflowY = mobile ? "hidden" : "";
+    return () => { document.body.style.overflowY = ""; };
   }, [mobile]);
 
   const scrollTo = (id: string) => {
@@ -163,11 +166,14 @@ export default function Navbar() {
           <li style={{ marginLeft: 12 }}>
             <NavCTA onClick={() => scrollTo("#contact")} />
           </li>
+          <li style={{ marginLeft: 6, display: "flex" }}><ThemeToggle /></li>
         </ul>
 
-        {/* Hamburger — mobile only */}
+        {/* Theme + hamburger — mobile only */}
+        <div className="flex md:hidden" style={{ alignItems: "center", gap: 10, zIndex: 1002 }}>
+        <ThemeToggle size={36} />
         <button
-          className="flex md:hidden"
+          className="flex"
           onClick={() => setMobile(!mobile)}
           aria-label={mobile ? "Close menu" : "Open menu"}
           style={{
@@ -190,125 +196,101 @@ export default function Navbar() {
             }}/>
           ))}
         </button>
+        </div>
       </motion.nav>
 
-      {/* ── Mobile full-screen overlay ──────────────────────────────────── */}
+      {/* ── Mobile side drawer ─────────────────────────────────────────── */}
       <AnimatePresence>
         {mobile && (
-          <motion.div
-            key="mob"
-            initial={{ opacity: 0, clipPath:"inset(0 0 100% 0)" }}
-            animate={{ opacity: 1, clipPath:"inset(0 0 0% 0)" }}
-            exit={{ opacity: 0, clipPath:"inset(0 0 100% 0)" }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            style={{
-              position:"fixed", inset:0,
-              background:"rgba(6,6,6,0.98)",
-              backdropFilter:"blur(20px)",
-              WebkitBackdropFilter:"blur(20px)",
-              zIndex:1000,
-              display:"flex", flexDirection:"column",
-            }}
-          >
-            {/* Dot-grid texture overlay (matches site background) */}
-            <div style={{
-              position:"absolute", inset:0, pointerEvents:"none",
-              backgroundImage:"radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px)",
-              backgroundSize:"32px 32px",
-            }}/>
+          <>
+            <motion.div
+              key="scrim"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              transition={{ duration: 0.35 }}
+              onClick={() => setMobile(false)}
+              style={{ position: "fixed", inset: 0, zIndex: 999, background: "rgba(3,4,8,0.62)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
+            />
+            <motion.aside
+              key="drawer"
+              initial={{ x: "104%", rotateY: -18, opacity: 0.6 }}
+              animate={{ x: 0, rotateY: 0, opacity: 1 }}
+              exit={{ x: "104%", rotateY: -12, opacity: 0.4 }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+              style={{
+                position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 1000,
+                width: "min(86vw, 380px)", transformPerspective: 1200, transformOrigin: "100% 50%",
+                display: "flex", flexDirection: "column", overflow: "hidden",
+                background: "linear-gradient(165deg, rgba(20,24,38,0.94), rgba(7,8,14,0.97))",
+                backdropFilter: "blur(26px) saturate(150%)", WebkitBackdropFilter: "blur(26px) saturate(150%)",
+                borderLeft: "1px solid rgba(160,190,255,0.18)",
+                boxShadow: "-30px 0 90px rgba(0,0,0,0.7), inset 1px 0 0 rgba(255,255,255,0.06)",
+                borderRadius: "28px 0 0 28px",
+              }}
+            >
+              {/* aurora glows */}
+              <div style={{ position: "absolute", top: -90, right: -90, width: 300, height: 300, borderRadius: "50%", background: "radial-gradient(circle, rgba(110,160,255,0.28), transparent 65%)", pointerEvents: "none" }} />
+              <div style={{ position: "absolute", bottom: -110, left: -80, width: 320, height: 320, borderRadius: "50%", background: "radial-gradient(circle, rgba(170,120,255,0.2), transparent 65%)", pointerEvents: "none" }} />
+              <div style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: "radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)", backgroundSize: "26px 26px", maskImage: "linear-gradient(to bottom, #000, transparent 70%)", WebkitMaskImage: "linear-gradient(to bottom, #000, transparent 70%)" }} />
 
-            {/* Ambient glow */}
-            <div style={{
-              position:"absolute", width:400, height:400, borderRadius:"50%",
-              background:"radial-gradient(circle, rgba(255,255,255,0.04) 0%, transparent 65%)",
-              top:"-10%", left:"50%", transform:"translateX(-50%)",
-              pointerEvents:"none",
-            }}/>
+              {/* header */}
+              <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "92px 22px 8px" }}>
+                <span style={{ fontFamily: "var(--font-outfit)", fontWeight: 900, letterSpacing: ".28em", fontSize: 13, color: "var(--t1)" }}>MENU</span>
+                <button
+                  onClick={() => setMobile(false)} aria-label="Close menu"
+                  style={{ width: 38, height: 38, borderRadius: "50%", cursor: "pointer", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.16)", color: "var(--t1)", display: "grid", placeItems: "center", fontSize: 18, lineHeight: 1 }}
+                >✕</button>
+              </div>
 
-            {/* Nav links — centered vertically */}
-            <div style={{
-              flex:1, display:"flex", flexDirection:"column",
-              alignItems:"center", justifyContent:"center",
-              padding:"80px 32px 24px",
-              gap:0,
-            }}>
-              {links.map((l, i) => (
-                <motion.button
-                  key={l.href}
-                  initial={{ opacity:0, y:32 }}
-                  animate={{ opacity:1, y:0, transition:{ delay: i * 0.07 + 0.12, duration:0.6, ease:[0.16,1,0.3,1] } }}
-                  exit={{ opacity:0, y:16, transition:{ delay: 0, duration:0.25 } }}
-                  onClick={() => scrollTo(l.href)}
-                  style={{
-                    background:"none", border:"none", cursor:"pointer",
-                    fontFamily:"var(--font-outfit)",
-                    fontSize:"clamp(30px,9vw,52px)", fontWeight:900,
-                    color:"var(--t1)", letterSpacing:-1.5,
-                    padding:"10px 0",
-                    width:"100%", textAlign:"center",
-                    borderBottom:"1px solid rgba(255,255,255,0.05)",
-                    transition:"color .25s, letter-spacing .25s",
-                    lineHeight:1.15,
-                    WebkitTapHighlightColor:"transparent",
-                  }}
-                  onTouchStart={e => { (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.55)"; }}
-                  onTouchEnd={e => { (e.currentTarget as HTMLElement).style.color = "var(--t1)"; }}
-                >
-                  {l.label}
-                </motion.button>
-              ))}
+              {/* links */}
+              <nav style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "6px 18px", gap: 6 }}>
+                {links.map((l, i) => (
+                  <motion.button
+                    key={l.href}
+                    initial={{ opacity: 0, x: 46 }}
+                    animate={{ opacity: 1, x: 0, transition: { delay: 0.18 + i * 0.07, duration: 0.6, ease: [0.16, 1, 0.3, 1] } }}
+                    exit={{ opacity: 0, x: 24, transition: { duration: 0.2 } }}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => scrollTo(l.href)}
+                    className="drawer-link"
+                    style={{
+                      display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", cursor: "pointer",
+                      padding: "14px 16px", borderRadius: 16, background: "rgba(255,255,255,0.035)",
+                      border: "1px solid rgba(255,255,255,0.07)", color: "var(--t1)",
+                      fontFamily: "var(--font-outfit)", fontSize: 22, fontWeight: 800, letterSpacing: -0.5,
+                      WebkitTapHighlightColor: "transparent",
+                    }}
+                  >
+                    <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: ".16em", color: "rgba(140,190,255,0.9)", minWidth: 22 }}>0{i + 1}</span>
+                    <span style={{ flex: 1 }}>{l.label}</span>
+                    <span className="drawer-arrow" style={{ opacity: 0.4 }}>→</span>
+                  </motion.button>
+                ))}
+              </nav>
 
-              {/* CTA button */}
+              {/* CTA + contact */}
               <motion.div
-                initial={{ opacity:0, y:24 }}
-                animate={{ opacity:1, y:0, transition:{ delay: links.length * 0.07 + 0.2, duration:0.6, ease:[0.16,1,0.3,1] } }}
-                style={{ width:"100%", marginTop:32 }}
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0, transition: { delay: 0.2 + links.length * 0.07, duration: 0.6, ease: [0.16, 1, 0.3, 1] } }}
+                style={{ position: "relative", padding: "10px 22px 24px" }}
               >
                 <button
                   onClick={() => scrollTo("#contact")}
                   style={{
-                    width:"100%", padding:"16px",
-                    background:"var(--accent)", color:"var(--bg)",
-                    border:"none", borderRadius:8, cursor:"pointer",
-                    fontFamily:"var(--font-outfit)", fontSize:13, fontWeight:900,
-                    letterSpacing:"0.1em", textTransform:"uppercase",
-                    WebkitTapHighlightColor:"transparent",
+                    width: "100%", padding: "16px", border: "none", borderRadius: 16, cursor: "pointer",
+                    background: "linear-gradient(110deg,#9fd0ff,#b9a3ff 55%,#8cf0cb)", color: "#06070c",
+                    fontFamily: "var(--font-outfit)", fontSize: 13, fontWeight: 900, letterSpacing: ".12em", textTransform: "uppercase",
+                    boxShadow: "0 12px 40px rgba(110,160,255,0.35)", WebkitTapHighlightColor: "transparent",
                   }}
                 >
                   Get a Free Quote
                 </button>
+                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginTop: 18 }}>
+                  <a href="mailto:contact@niolla.tech" style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", textDecoration: "none", fontFamily: "monospace" }}>contact@niolla.tech</a>
+                  <a href="tel:+94776651638" style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", textDecoration: "none", fontFamily: "monospace" }}>+94 77 665 1638</a>
+                </div>
               </motion.div>
-            </div>
-
-            {/* Bottom contact strip */}
-            <motion.div
-              initial={{ opacity:0 }}
-              animate={{ opacity:1, transition:{ delay:0.45, duration:0.5 } }}
-              style={{
-                borderTop:"1px solid rgba(255,255,255,0.07)",
-                padding:"20px 32px",
-                display:"flex", flexDirection:"column", gap:6,
-              }}
-            >
-              <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:8 }}>
-                <a href="mailto:contact@niolla.tech" style={{
-                  fontSize:11, color:"rgba(255,255,255,0.38)", textDecoration:"none",
-                  fontFamily:"monospace", letterSpacing:".04em",
-                }}>
-                  contact@niolla.tech
-                </a>
-                <a href="tel:+94776651638" style={{
-                  fontSize:11, color:"rgba(255,255,255,0.38)", textDecoration:"none",
-                  fontFamily:"monospace", letterSpacing:".04em",
-                }}>
-                  +94 77 665 1638
-                </a>
-              </div>
-              <div style={{ fontSize:9, color:"rgba(255,255,255,0.18)", letterSpacing:".18em", textTransform:"uppercase", fontFamily:"monospace" }}>
-                NIOLLA · Sri Lanka&apos;s Next-Gen Software Studio
-              </div>
-            </motion.div>
-          </motion.div>
+            </motion.aside>
+          </>
         )}
       </AnimatePresence>
 
@@ -331,6 +313,10 @@ export default function Navbar() {
         @media (hover: none) {
           nav button, nav a { cursor: pointer !important; }
         }
+        .drawer-link{ transition: background .3s, border-color .3s, transform .3s var(--ease); }
+        .drawer-link:hover, .drawer-link:active{ background: rgba(140,190,255,0.12) !important; border-color: rgba(140,190,255,0.4) !important; transform: translateX(-4px); }
+        .drawer-link .drawer-arrow{ transition: transform .35s var(--ease), opacity .3s; }
+        .drawer-link:hover .drawer-arrow{ transform: translateX(5px); opacity: 1 !important; }
       `}</style>
     </>
   );

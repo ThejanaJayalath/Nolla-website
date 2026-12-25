@@ -65,7 +65,7 @@ const categories: Category[] = [
 
 export default function TechStack() {
   return (
-    <section id="tech" style={{ background:"var(--bg)", padding:"clamp(70px,10vw,110px) clamp(24px,5vw,80px)", position:"relative", zIndex:1, overflow:"hidden" }}>
+    <section id="tech" style={{ background:"rgba(8,8,8,0.34)", padding:"clamp(70px,10vw,110px) clamp(24px,5vw,80px)", position:"relative", zIndex:1, overflow:"hidden" }}>
       <div style={{ maxWidth:"var(--max-w)", margin:"0 auto", textAlign:"center", position:"relative", zIndex:1 }}>
         <Reveal>
           <div style={{ width:36, height:2, background:"var(--accent)", margin:"0 auto 12px" }} />
