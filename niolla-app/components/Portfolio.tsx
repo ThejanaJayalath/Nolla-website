@@ -91,7 +91,7 @@ function ProductWormholeCard({ s, idx }: { s: Step; idx: number }) {
           background: `rgba(${s.accent},.12)`, border: `1px solid rgba(${s.accent},.35)`, padding: "5px 13px", borderRadius: 99 }}>
           {s.tag}
         </span>
-        <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".2em", color: "rgba(255,255,255,.4)", fontFamily: "var(--font-outfit)" }}>
+        <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".2em", color: "rgba(255,255,255,.62)", fontFamily: "var(--font-outfit)" }}>
           PRODUCT {String(idx + 1).padStart(2, "0")} / 06
         </span>
       </div>

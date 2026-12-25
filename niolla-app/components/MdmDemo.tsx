@@ -18,7 +18,7 @@ const now = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minu
 export default function MdmDemo() {
   const [mode, setMode] = useState<Mode>("unlocked");
   const [busy, setBusy] = useState<string | null>(null);
-  const [logs, setLogs] = useState<Log[]>([{ id: 0, t: now(), text: "Device connected · app installed", ok: true }]);
+  const [logs, setLogs] = useState<Log[]>([{ id: 0, t: "--:--:--", text: "Device connected · app installed", ok: true }]);
   const [clock, setClock] = useState("11:20");
   const [secs, setSecs] = useState(3 * 24 * 3600);        // temp-unlock countdown
   const [digits, setDigits] = useState("");
@@ -30,6 +30,7 @@ export default function MdmDemo() {
 
   useEffect(() => {
     const tick = () => setClock(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
+    setLogs(l => l.map(x => x.id === 0 ? { ...x, t: now() } : x));
     tick(); const id = setInterval(tick, 20000);
     return () => { clearInterval(id); timers.current.forEach(clearTimeout); };
   }, []);

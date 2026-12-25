@@ -27,7 +27,8 @@ import {
 } from "@/lib/sectionScroll";
 
 /* ── config ──────────────────────────────────────────────────────────── */
-const COUNT        = 4_000;
+const LITE         = typeof window !== "undefined" && (window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches);
+const COUNT        = LITE ? 2_000 : 4_000;
 const LOGO_X       = 3.0;
 const LOGO_SCALE   = 2.5;
 const CONVERGE_DUR = 1.7;
@@ -1303,7 +1304,7 @@ function Scene() {
   return (
     <>
       <PortalEntrance />
-      <WarpStreams count={typeof window !== "undefined" && window.innerWidth < 768 ? 700 : 1500} />
+      <WarpStreams count={typeof window !== "undefined" && window.innerWidth < 768 ? 350 : 1500} />
       <points geometry={geometry} material={material} />
     </>
   );
@@ -1315,9 +1316,9 @@ export default function ParticleSystem() {
     <div className="particle-layer" style={{ position:"fixed", inset:0, zIndex:0, pointerEvents:"none" }}>
       <Canvas
         style={{ width:"100%", height:"100%" }}
-        dpr={[1, 1.5]}
+        dpr={LITE ? 1 : [1, 1.5]}
         camera={{ position:[0,0,8], fov:62 }}
-        gl={{ alpha:true, antialias:true, powerPreference:"high-performance" }}
+        gl={{ alpha:true, antialias:!LITE, powerPreference:"high-performance" }}
       >
         <Scene />
       </Canvas>
