@@ -64,7 +64,7 @@ export default function Footer() {
               <a className="ft-contact" href="mailto:contact@niolla.tech">✉ contact@niolla.tech</a>
               <a className="ft-contact" href="tel:+94776651638">☏ 077 665 1638</a>
               <a className="ft-contact" href="https://wa.me/94776651638" target="_blank" rel="noopener noreferrer">💬 WhatsApp us</a>
-              <span className="ft-contact" style={{ cursor: "default" }}>⌖ Pothuhera, Sri Lanka</span>
+              <span className="ft-contact" style={{ cursor: "default" }}>⌖ Kurunegala, Sri Lanka</span>
             </div>
           </div>
           {COLS.map(c => (

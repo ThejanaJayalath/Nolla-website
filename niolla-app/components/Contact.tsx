@@ -200,7 +200,7 @@ export default function Contact() {
             {[
               { k: "Email", v: "contact@niolla.tech", href: "mailto:contact@niolla.tech" },
               { k: "Phone / WhatsApp", v: "077 665 1638", href: "tel:+94776651638" },
-              { k: "Location", v: "Pothuhera, Sri Lanka", href: undefined },
+              { k: "Location", v: "Kurunegala, Sri Lanka", href: undefined },
               { k: "Existing customer?", v: "Login to NEXA ↗", href: NEXA_URL },
             ].map(c => (
               <a key={c.k} href={c.href} target={c.href?.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="ct-card">
