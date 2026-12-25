@@ -13,6 +13,7 @@
  */
 import { useRef, useMemo, useEffect } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { particlePhase } from "@/lib/particlePhase";
 import { generateGlobe, type Globe } from "@/lib/globeData";
@@ -27,7 +28,10 @@ import {
 } from "@/lib/sectionScroll";
 
 /* ── config ──────────────────────────────────────────────────────────── */
-const COUNT        = 4_000;
+const LITE         = typeof window !== "undefined" && (window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches);
+/* adaptive quality: flipped on by PerformanceMonitor when the device cannot hold ~50fps */
+const Q = { slow: false, n: 0, last: 0 };
+const COUNT        = LITE ? 2_000 : 3_000;
 const LOGO_X       = 3.0;
 const LOGO_SCALE   = 2.5;
 const CONVERGE_DUR = 1.7;
@@ -330,13 +334,13 @@ const vert = /* glsl */`
     float depth = -mv.z;
 
     float boost     = 1.0 + uScrollSpeed * 0.45;
-    float baseSize  = 2.2 + vBrightness * 1.0;
+    float baseSize  = 1.5 + vBrightness * 0.8;
 
     /* In scatter mode, depth-divide makes near particles huge (messy blobs).
        Cap the depth divisor so no particle exceeds ~3.5 px in scatter mode.
        In tunnel mode, bright tube particles grow naturally; dim scatter ones
        stay tiny (≈ distant stars) via the brightness-based size reduction. */
-    float depthDiv  = mix(min(14.0 / depth, 1.9),   /* scatter: capped      */
+    float depthDiv  = mix(min(14.0 / depth, 1.45),   /* scatter: capped      */
                           14.0 / depth,              /* tunnel:  natural     */
                           uTubeBlend);
 
@@ -345,7 +349,7 @@ const vert = /* glsl */`
 
     gl_PointSize = baseSize * boost * depthDiv * dimShrink * uSizeK * mix(1.0, mix(1.3, 1.9, uTubeBlend), uLight);
     /* Hard cap — never exceed 5 px so no particle becomes a beach ball */
-    gl_PointSize = min(gl_PointSize, 5.0);
+    gl_PointSize = clamp(gl_PointSize, 0.9, 3.4);
     gl_Position  = projectionMatrix * mv;
   }
 `;
@@ -582,7 +586,7 @@ const depthLayerVert = /* glsl */`
     pos.y       += uParallax.y;
     vec4  mv     = modelViewMatrix * vec4(pos, 1.0);
     float depth  = max(-mv.z, 0.3);
-    gl_PointSize = min((uSizeBase + vBrightness * 2.0) * (14.0 / depth), 7.0);
+    gl_PointSize = min((uSizeBase + vBrightness * 2.0) * (14.0 / depth), 3.6);
     gl_Position  = projectionMatrix * mv;
   }
 `;
@@ -805,7 +809,7 @@ function Scene() {
     fragmentShader: frag,
     uniforms: {
       uScrollSpeed: { value: 0.0 },
-      uSizeK:       { value: typeof window !== "undefined" && window.innerWidth < 640 ? 0.62 : 1.0 },
+      uSizeK:       { value: typeof window !== "undefined" && window.innerWidth < 640 ? 0.6 : 0.85 },
       uTubeBlend:   { value: 0.0 },
       uLight:       { value: 0.0 },
     },
@@ -875,7 +879,7 @@ function Scene() {
           fbTarget.current = cy < vh / 2 ? 1 - focus : 0;   // once the globe has scrolled past → formations
         }
         /* which section owns the viewport centre decides the formation */
-        const map: [string, FormId][] = [["industries","burst"],["portfolio","rings"],["launches","wave"],["builtlast","dna"],["testimonials","torus"],["about","logo"],["tech","galaxy"],["contact","sphere"]];
+        const map: [string, FormId][] = [["industries","burst"],["demos","lattice"],["mdm","torus"],["portfolio","rings"],["launches","wave"],["builtlast","dna"],["testimonials","torus"],["about","logo"],["tech","galaxy"],["contact","sphere"]];
         for (const [id, f] of map) {
           const el = document.getElementById(id);
           if (!el) continue;
@@ -932,7 +936,11 @@ function Scene() {
 
   /* ── render loop ─────────────────────────────────────────────────── */
   useFrame(({ clock, size, camera }) => {
+    if (Q.slow && (Q.n++ & 1)) return;          /* slow device → simulate every other frame */
     const t     = clock.getElapsedTime();
+    /* frame-rate independent easing: F = how many 60fps frames this step covers */
+    const F = Math.min(6, Math.max(1, (t - Q.last) * 60)); Q.last = t;
+    const ez = (r: number) => 1 - Math.pow(1 - r, F);
     const phase = phaseRef.current;
 
     /* 3-D parallax: camera drifts with the pointer on desktop and sways on its
@@ -942,11 +950,11 @@ function Scene() {
     const py = touch ? Math.cos(t * 0.27) * 0.25 : mouse.current.y * 0.6;
     const tubeB = getPortfolioSpiralBlend();
     const sy    = typeof window !== "undefined" ? window.scrollY : 0;
-    camera.position.x += (px - camera.position.x) * 0.04;
-    camera.position.y += (py - camera.position.y) * 0.04;
+    camera.position.x += (px - camera.position.x) * ez(0.04);
+    camera.position.y += (py - camera.position.y) * ez(0.04);
     /* cinematic dolly + roll tied to scroll position, FOV kick on fast scroll */
     const dolly = 8 + Math.sin(sy * 0.0009) * 0.7 * (1 - tubeB);
-    camera.position.z += (dolly - camera.position.z) * 0.05;
+    camera.position.z += (dolly - camera.position.z) * ez(0.05);
     camera.lookAt(0, 0, 0);
     camera.rotateZ((Math.sin(sy * 0.0007) * 0.045 + Math.max(-1, Math.min(1, signedVel.current * 0.02)) * 0.025) * (1 - tubeB));
     signedVel.current *= 0.9;
@@ -1028,13 +1036,13 @@ function Scene() {
 
       const G = globeRef.current;
       const statsBase = G ? G.pos : null;
-      fbRef.current += (fbTarget.current - fbRef.current) * 0.05;
+      fbRef.current += (fbTarget.current - fbRef.current) * ez(0.05);
       const fb = fbRef.current;
       /* gentle pointer parallax → real depth on the formations */
       {
         const pk = fb * (1 - spe3);
-        camera.position.x += (PTR_N.x * 0.9 * pk - camera.position.x) * 0.04;
-        camera.position.y += (-PTR_N.y * 0.55 * pk - camera.position.y) * 0.04;
+        camera.position.x += (PTR_N.x * 0.9 * pk - camera.position.x) * ez(0.04);
+        camera.position.y += (-PTR_N.y * 0.55 * pk - camera.position.y) * ez(0.04);
         camera.lookAt(0, 0, 0);
       }
       const gY = globeState.current.y;
@@ -1104,7 +1112,7 @@ function Scene() {
               const yaw = Math.sin(t * 0.55) * 0.5, cy2 = Math.cos(yaw), sy2 = Math.sin(yaw), br = 1 + 0.035 * Math.sin(t * 1.6);
               _f.x = (lx * cy2 + lz * sy2) * br; _f.y = (logoBase[i3+1] * LF.s + LF.oy) * br; _f.z = -lx * sy2 + lz * cy2;
             } else formTarget(fId, i, t, wsc);
-            const rate = 0.025 + ((i * 0.37) % 1) * 0.05;
+            const rate = Math.min(1, (0.025 + ((i * 0.37) % 1) * 0.05) * F);
             fLive[i3]   += (_f.x - fLive[i3])   * rate;
             fLive[i3+1] += (_f.y - fLive[i3+1]) * rate;
             fLive[i3+2] += (_f.z - fLive[i3+2]) * rate;
@@ -1303,7 +1311,7 @@ function Scene() {
   return (
     <>
       <PortalEntrance />
-      <WarpStreams count={typeof window !== "undefined" && window.innerWidth < 768 ? 700 : 1500} />
+      <WarpStreams count={typeof window !== "undefined" && window.innerWidth < 768 ? 350 : 900} />
       <points geometry={geometry} material={material} />
     </>
   );
@@ -1315,11 +1323,13 @@ export default function ParticleSystem() {
     <div className="particle-layer" style={{ position:"fixed", inset:0, zIndex:0, pointerEvents:"none" }}>
       <Canvas
         style={{ width:"100%", height:"100%" }}
-        dpr={[1, 1.5]}
+        dpr={LITE ? 1 : [1, 1.25]}
         camera={{ position:[0,0,8], fov:62 }}
-        gl={{ alpha:true, antialias:true, powerPreference:"high-performance" }}
+        gl={{ alpha:true, antialias:!LITE, powerPreference:"high-performance" }}
       >
-        <Scene />
+        <PerformanceMonitor flipflops={2} onDecline={() => { Q.slow = true; }} onIncline={() => { Q.slow = false; }}>
+          <Scene />
+        </PerformanceMonitor>
       </Canvas>
 
       {/* Cinematic vignette — darkens corners during tunnel, framing the wormhole.

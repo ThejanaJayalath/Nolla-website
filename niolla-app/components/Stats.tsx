@@ -130,7 +130,7 @@ export default function Stats() {
               fontWeight: 900, color: "var(--t1)", letterSpacing: -2, lineHeight: 1.08, marginBottom: 14,
             }}>
               Built on trust,{" "}
-              <span style={{ background: "linear-gradient(90deg,#9fd0ff,#c3a6ff,#8cf0cb)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>
+              <span style={{ color: "var(--accent)" }}>
                 driven by results
               </span>
             </h2>
