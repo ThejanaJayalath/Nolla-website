@@ -212,6 +212,20 @@ function generateTube(count: number): Float32Array {
   return pos;
 }
 
+/* ── responsive logo layout ──────────────────────────────────────────────
+   Landscape: logo sits on the right (original look), shrunk if the viewport
+   is too narrow to hold it.  Portrait / phones: logo is centred in the upper
+   part of the screen so the hero copy can sit underneath it.               */
+function logoLayout(aspect: number) {
+  const halfW = HALF_H * aspect;
+  if (aspect < 0.95) {
+    const s = Math.min(aspect < 0.6 ? 0.52 : 0.72, (halfW * 1.7) / (LOGO_SCALE * 2));
+    return { s, ox: 0, oy: HALF_H * 0.5 };
+  }
+  const s = Math.min(1, halfW / (LOGO_X + LOGO_SCALE + 0.4));
+  return { s, ox: LOGO_X * s, oy: 0 };
+}
+
 /* ── easing ──────────────────────────────────────────────────────────── */
 function easeInOut3(t: number): number {
   return t < 0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
@@ -682,7 +696,8 @@ function Scene() {
 
       /* wormhole tunnel — synced to the wormhole section (now #process) */
       const portEl = document.getElementById("process");
-      if (portEl) {
+      /* phones get their own dedicated tunnel inside the Process section */
+      if (portEl && window.innerWidth >= 768 && window.innerWidth > window.innerHeight) {
         const rect  = portEl.getBoundingClientRect();
         const raw3  = (window.innerHeight * 0.78 - rect.top) / (window.innerHeight * 0.52);
         const blend = Math.min(Math.max(raw3, 0), 1);
@@ -712,9 +727,18 @@ function Scene() {
   }, []);
 
   /* ── render loop ─────────────────────────────────────────────────── */
-  useFrame(({ clock, size }) => {
+  useFrame(({ clock, size, camera }) => {
     const t     = clock.getElapsedTime();
     const phase = phaseRef.current;
+
+    /* 3-D parallax: camera drifts with the pointer on desktop and sways on its
+       own on touch screens, so the particle logo always reads as a real object */
+    const touch = size.width < 768;
+    const px = touch ? Math.sin(t * 0.35) * 0.35 : mouse.current.x * 0.9;
+    const py = touch ? Math.cos(t * 0.27) * 0.25 : mouse.current.y * 0.6;
+    camera.position.x += (px - camera.position.x) * 0.04;
+    camera.position.y += (py - camera.position.y) * 0.04;
+    camera.lookAt(0, 0, 0);
     const { scatterPos, delays, velocity, phases } = data;
     const posArr = geometry.attributes.position.array    as Float32Array;
     const bArr   = geometry.attributes.aBrightness.array as Float32Array;
@@ -748,6 +772,7 @@ function Scene() {
 
       const elapsed = convergeStartT.current < 0 ? 0 : t - convergeStartT.current;
       let allDone = true;
+      const L0 = logoLayout(size.width / size.height);
 
       for (let i = 0; i < COUNT; i++) {
         const i3=i*3;
@@ -758,8 +783,10 @@ function Scene() {
         const sx=scatterPos[i3]  +Math.sin(t*.20+phases[i3])*.14;
         const sy=scatterPos[i3+1]+Math.cos(t*.17+phases[i3+1])*.14;
         const sz=scatterPos[i3+2]+Math.sin(t*.14+phases[i3+2])*.09;
-        posArr[i3]  =sx+(logoBase[i3]  -sx)*e;
-        posArr[i3+1]=sy+(logoBase[i3+1]-sy)*e;
+        const tlx=(logoBase[i3]-LOGO_X)*L0.s+L0.ox;
+        const tly=logoBase[i3+1]*L0.s+L0.oy;
+        posArr[i3]  =sx+(tlx-sx)*e;
+        posArr[i3+1]=sy+(tly-sy)*e;
         posArr[i3+2]=sz+(logoBase[i3+2]-sz)*e;
         bArr[i]=(.04+Math.abs(Math.sin(t*.28+phases[i3]))*.10)*(1-e)+.65*e;
       }
@@ -794,9 +821,11 @@ function Scene() {
       const aspect = size.width / size.height;
       const mwx    = mouse.current.x * 2 * HALF_H * aspect;
       const mwy    = mouse.current.y * 2 * HALF_H;
-      const dxCL      = mwx - LOGO_X;
+      const LL        = logoLayout(aspect);
+      const dxCL      = mwx - LL.ox;
+      const dyCL      = mwy - LL.oy;
       const cursorNear = spe < 0.25 && spe2 < 0.1 &&
-        (dxCL*dxCL + mwy*mwy) < INTERACT_R*INTERACT_R;
+        (dxCL*dxCL + dyCL*dyCL) < INTERACT_R*INTERACT_R;
 
       /* Sphere rotation — Y-axis spin + gentle oscillating X-tilt */
       const cosY    =  Math.cos(t * 0.08);
@@ -808,7 +837,7 @@ function Scene() {
       for (let i = 0; i < COUNT; i++) {
         const i3 = i * 3;
         let sphereNZ = 0;   /* rotated Z of sphere position — used for depth brightness */
-        const lx=logoBase[i3], ly=logoBase[i3+1], lz=logoBase[i3+2];
+        const lx=(logoBase[i3]-LOGO_X)*LL.s+LL.ox, ly=logoBase[i3+1]*LL.s+LL.oy, lz=logoBase[i3+2];
 
         const drift = spe2 > 0 ? 0 : spe;
         const sx=scatterPos[i3]  +Math.sin(t*.20+phases[i3])*.14*drift;
@@ -1023,6 +1052,7 @@ export default function ParticleSystem() {
     <div style={{ position:"fixed", inset:0, zIndex:0, pointerEvents:"none" }}>
       <Canvas
         style={{ width:"100%", height:"100%" }}
+        dpr={[1, 1.5]}
         camera={{ position:[0,0,8], fov:62 }}
         gl={{ alpha:true, antialias:true, powerPreference:"high-performance" }}
       >

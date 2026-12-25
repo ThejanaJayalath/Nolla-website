@@ -1,6 +1,7 @@
 "use client";
 import Reveal from "./Reveal";
 import { SectionLabel } from "./Services";
+import Tilt from "./Tilt";
 
 /* ── Product showcase data ───────────────────────────────────────────────────
    Real shipped systems — the social proof that used to live in the wormhole.
@@ -141,7 +142,7 @@ export default function Process() {
         <div className="prod-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 24 }}>
           {projects.map((p, i) => (
             <Reveal key={p.title} direction="up" delay={i * 0.1}>
-              <ProductCard p={p} />
+              <Tilt><ProductCard p={p} /></Tilt>
             </Reveal>
           ))}
         </div>

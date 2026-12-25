@@ -38,6 +38,7 @@ export default function Hero() {
     <section
       ref={sectionRef}
       id="hero"
+      className="hero-sec"
       style={{
         position:"relative", minHeight:"100svh",
         display:"flex", alignItems:"center",
@@ -67,9 +68,14 @@ export default function Hero() {
 
       {/* ── gradient mask so text is readable ──────────────────────────── */}
       {/* left backing — only covers the text column, fades out by 52% */}
-      <div style={{
+      <div className="hero-mask-l" style={{
         position:"absolute", inset:0, zIndex:1, pointerEvents:"none",
         background:"linear-gradient(90deg, var(--bg) 36%, rgba(8,8,8,0.6) 46%, transparent 58%)",
+      }}/>
+      {/* phones: logo floats above the copy, so the mask runs top → bottom */}
+      <div className="hero-mask-m" style={{
+        position:"absolute", inset:0, zIndex:1, pointerEvents:"none", display:"none",
+        background:"linear-gradient(180deg, transparent 38%, rgba(8,8,8,0.82) 54%, var(--bg) 78%)",
       }}/>
       {/* bottom fade */}
       <div style={{
@@ -94,12 +100,14 @@ export default function Hero() {
 
       {/* ── Content — scroll-parallax ──────────────────────────────────── */}
       <motion.div
-        style={{ position:"relative", zIndex:2, maxWidth:720, y:contentY, opacity:fadeOut }}
+        className="hero-content"
+        style={{ position:"relative", zIndex:2, maxWidth:720, width:"100%", y:contentY, opacity:fadeOut }}
       >
         {/* Badge */}
         <motion.div
           initial={{ opacity:0, y:24 }}
           animate={{ opacity:1, y:0, transition:{ duration:.8, delay:.1, ease:E } }}
+          className="hero-badge"
           style={{
             display:"inline-flex", alignItems:"center", gap:8,
             background:"rgba(255,255,255,0.06)",
@@ -124,7 +132,7 @@ export default function Hero() {
         </motion.div>
 
         {/* Title — line-by-line clip reveal */}
-        <h1 style={{
+        <h1 className="hero-title" style={{
           fontFamily:"var(--font-outfit)",
           fontSize:"clamp(42px,6.5vw,84px)",
           fontWeight:900, lineHeight:1.04,
@@ -166,6 +174,7 @@ export default function Hero() {
         <motion.div
           initial={{ opacity:0, y:20 }}
           animate={{ opacity:1, y:0, transition:{ duration:.8, delay:1.05, ease:E } }}
+          className="hero-ctas"
           style={{ display:"flex", gap:12, flexWrap:"wrap" }}
         >
           <MagneticBtn strength={0.3}>
@@ -187,6 +196,7 @@ export default function Hero() {
 
         {/* Stat row */}
         <motion.div
+          className="hero-stats"
           initial={{ opacity:0 }}
           animate={{ opacity:1, transition:{ delay:1.4 } }}
           style={{
@@ -211,6 +221,7 @@ export default function Hero() {
 
       {/* ── Scroll indicator ───────────────────────────────────────────── */}
       <motion.div
+        className="hero-scroll"
         initial={{ opacity:0 }}
         animate={{ opacity:1, transition:{ delay:2 } }}
         style={{
@@ -234,6 +245,31 @@ export default function Hero() {
           Scroll
         </span>
       </motion.div>
+
+      <style>{`
+        @media (max-width: 767px), (max-aspect-ratio: 1/1) {
+          .hero-sec {
+            align-items: flex-end !important;
+            padding: calc(var(--header-h) + 38svh) 20px 44px !important;
+            min-height: 100svh;
+          }
+          .hero-mask-l { display: none !important; }
+          .hero-mask-m { display: block !important; }
+          .hero-scroll { display: none !important; }
+          .hero-badge { padding: 6px 12px !important; margin-bottom: 20px !important; max-width: 100%; }
+          .hero-badge span:nth-child(2) { font-size: 8.5px !important; letter-spacing: .1em !important; }
+          .hero-title { font-size: min(9.4vw, 44px) !important; margin-bottom: 16px !important; line-height: 1.06 !important; }
+          .hero-content p { font-size: 14px !important; line-height: 1.7 !important; margin-bottom: 26px !important; }
+          .hero-stats { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 10px !important; margin-top: 26px !important; padding-top: 16px !important; }
+          .hero-stats > div > div:last-child { font-size: 9px !important; letter-spacing: .06em !important; line-height: 1.35; }
+          .hero-ctas { flex-direction: column; gap: 10px !important; }
+          .hero-ctas > * , .hero-ctas button { width: 100%; }
+          .hero-ctas button { justify-content: center; padding: 15px 20px !important; }
+        }
+        @media (max-width: 360px) {
+          .hero-title { font-size: 31px !important; }
+        }
+      `}</style>
     </section>
   );
 }

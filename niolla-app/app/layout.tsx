@@ -26,8 +26,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
-      <body className="antialiased min-h-screen">
+    <html lang="en" className={`${inter.variable} ${outfit.variable}`} style={{ overflowX: "clip" }}>
+      <body className="antialiased min-h-screen" style={{ overflowX: "clip" }}>
         <LenisProvider>{children}</LenisProvider>
       </body>
     </html>
