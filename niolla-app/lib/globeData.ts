@@ -53,9 +53,9 @@ export function generateGlobe(count: number, R: number): Globe {
   const kind = new Uint8Array(count);
   const home = new Float32Array(count);
 
-  const LAND_N = Math.floor(count * 0.50);
-  const OCEAN_N = Math.floor(count * 0.18);
-  const RING_N = Math.floor(count * 0.10);
+  const LAND_N = Math.floor(count * 0.56);
+  const OCEAN_N = Math.floor(count * 0.36);
+  const RING_N = 0; // orbit ring removed
 
   /* even Fibonacci candidates → split land / ocean */
   const land: number[][] = [], ocean: number[][] = [];

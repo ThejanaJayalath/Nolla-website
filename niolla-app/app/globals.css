@@ -123,3 +123,20 @@ main button:focus-visible, nav button:focus-visible{ outline:2px solid rgba(140,
 html[data-theme="light"]{ background:#fff; filter:invert(1) hue-rotate(180deg); }
 html[data-theme="light"] img, html[data-theme="light"] video, html[data-theme="light"] .keep-colors{ filter:invert(1) hue-rotate(180deg); }
 html.theme-anim, html.theme-anim *{ transition: background-color .6s, color .6s, border-color .6s, filter .6s !important; }
+
+/* light theme — soft gray particles + airy gradient-mesh background.
+   (Colours below are written "pre-inversion": dark values come out light.) */
+html[data-theme="light"] .particle-layer canvas{ opacity:.5; }
+html[data-theme="light"] body{
+  background:
+    radial-gradient(1000px 650px at 10% -5%,  rgba(70,110,255,.40), transparent 62%),
+    radial-gradient(900px 640px  at 95% 25%,  rgba(150,80,255,.30), transparent 62%),
+    radial-gradient(1000px 700px at 35% 105%, rgba(20,190,170,.28), transparent 62%),
+    #0a0d18;
+  background-attachment: fixed;
+}
+html[data-theme="light"] body::before{ background-image: radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px); }
+/* light theme — stronger secondary text (values are pre-inversion) */
+html[data-theme="light"]{ --t2:#e2e2e2; --t3:#bdbdbd; }
+html[data-theme="light"] main p, html[data-theme="light"] footer p{ color:rgba(255,255,255,.80) !important; }
+html[data-theme="light"] main li{ color:rgba(255,255,255,.85); }

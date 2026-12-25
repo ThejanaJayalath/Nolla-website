@@ -195,26 +195,13 @@ export default function ProcessMobile({ steps, wide = false }: { steps: MobileSt
     <section
       id="process"
       ref={sectionRef}
-      style={{ height: `${heightSvh}svh`, position: "relative", background: "#050505", zIndex: 2 }}
+      style={{ height: `${heightSvh}svh`, position: "relative", background: "transparent", zIndex: 2 }}
     >
-      {/* soft entry / exit so the dedicated wormhole fades in from the particle page */}
-      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: "-22vh", height: "22vh", pointerEvents: "none", background: "linear-gradient(to bottom, rgba(5,5,5,0), #050505)" }} />
-      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: "-22vh", height: "22vh", pointerEvents: "none", background: "linear-gradient(to top, rgba(5,5,5,0), #050505)" }} />
       <div style={{
         position: "sticky", top: 0, height: "100svh", overflow: "hidden",
         perspective: "820px", perspectiveOrigin: "50% 46%",
       }}>
-        {/* tunnel canvas */}
-        <div style={{ position: "absolute", inset: 0 }}>
-          <Canvas
-            dpr={[1, 1.75]}
-            camera={{ position: [0, 0, 6], fov: 72 }}
-            gl={{ alpha: true, antialias: false, powerPreference: "high-performance" }}
-            style={{ width: "100%", height: "100%" }}
-          >
-            <Tunnel shared={shared} />
-          </Canvas>
-        </div>
+        {/* the tunnel itself is the global particle system (ParticleSystem.tsx) */}
 
         {/* vanishing-point glow, tinted by the active phase */}
         <div style={{
@@ -223,12 +210,6 @@ export default function ProcessMobile({ steps, wide = false }: { steps: MobileSt
           background: `radial-gradient(circle, rgba(${accent},0.20) 0%, rgba(${accent},0.06) 28%, transparent 60%)`,
           transition: "background .8s ease",
         }} />
-        {/* edge vignette */}
-        <div style={{
-          position: "absolute", inset: 0, pointerEvents: "none",
-          background: "radial-gradient(ellipse 90% 70% at 50% 46%, transparent 40%, rgba(5,5,5,0.92) 100%)",
-        }} />
-
         {/* intro header */}
         <div style={{
           position: "absolute", left: 0, right: 0, top: "50%", padding: "0 24px",
