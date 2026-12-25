@@ -90,12 +90,20 @@ export default function RobotGuide() {
     const wx = new Float32Array(N), wy = new Float32Array(N), vxs = new Float32Array(N), vys = new Float32Array(N);
     const mode = new Uint8Array(N);           // 0 attached · 1 flying · 2 reforming
     const delay = new Float32Array(N);
-    let boomAge = -1, busy = false;
+    let boomAge = -1, busy = false, atContact = false;
     const dust: { x: number; y: number; vx: number; vy: number; life: number }[] = [];
     let raf = 0, last = performance.now();
     const t0 = last;
 
     const ca = new Float32Array(6), sa = new Float32Array(6);
+
+    const onSay = (e: Event) => {
+      const txt = String((e as CustomEvent).detail || "");
+      const short = txt.length > 60 ? txt.slice(0, 57) + "…" : txt;
+      setSay(short);
+      setTimeout(() => setSay(s => (s === short ? null : s)), 4500);
+    };
+    window.addEventListener("niolla-bot-say", onSay);
 
     boomRef.current = () => {
       if (busy) return;
@@ -165,9 +173,21 @@ export default function RobotGuide() {
       }
       const following = ptr.visiting && !busy;
       let tx: number, ty: number;
+      const slot = document.getElementById("contact-bot");
+      const contactSlotRect = (h: number) => {
+        if (!slot) return null;
+        const r = slot.getBoundingClientRect();
+        return r.width > 0 && r.top < h * 0.82 && r.bottom > h * 0.12 ? r : null;
+      };
+      if (!contactSlotRect(vh)) atContact = false;
       if (following) {
         const side = ptr.x > 190 ? -1 : 1;
         tx = ptr.x + side * 70 * S; ty = ptr.y - 22 * S;
+      } else if (contactSlotRect(vh)) {
+        /* contact section: stand inside the assistant panel and wait for questions */
+        const r = contactSlotRect(vh)!;
+        tx = r.left + r.width / 2; ty = r.top + r.height / 2 + 8 * S;
+        if (!atContact) { atContact = true; setSay("Tell me about your project 👋"); setTimeout(() => setSay(s => (s === "Tell me about your project 👋" ? null : s)), 6000); }
       } else {
         const doc = Math.max(1, document.documentElement.scrollHeight - vh);
         const p = Math.min(1, Math.max(0, window.scrollY / doc));
@@ -278,6 +298,7 @@ export default function RobotGuide() {
     return () => {
       cancelAnimationFrame(raf); clearTimeout(hi); clearTimeout(bye);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("niolla-bot-say", onSay);
       window.removeEventListener("pointermove", setPtr);
       window.removeEventListener("pointerdown", setPtr);
       document.documentElement.removeEventListener("mouseleave", leave);

@@ -1,4 +1,5 @@
 "use client";
+import { QUOTE_URL } from "@/lib/links";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import MagneticBtn from "./MagneticBtn";
@@ -187,7 +188,7 @@ export default function Hero() {
           </MagneticBtn>
           <MagneticBtn strength={0.3}>
             <HeroButton
-              onClick={() => scrollTo("#contact")}
+              onClick={() => window.open(QUOTE_URL, "_blank", "noopener")}
               label="Get a Free Quote"
               icon={<ChatIcon />}
             />

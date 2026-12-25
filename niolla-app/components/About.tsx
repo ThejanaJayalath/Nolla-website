@@ -384,12 +384,11 @@ export default function About() {
       id="about"
       style={{
         position:"relative", zIndex:1,
-        background:"rgba(3,3,3,0.40)",
+        background:"transparent",
         padding:"clamp(80px,10vw,130px) clamp(20px,5vw,60px)",
         overflow:"hidden",
       }}
     >
-      <ParticleBg />
 
       {/* HUD frame corners */}
       {(["tl","tr","bl","br"] as const).map(p => (

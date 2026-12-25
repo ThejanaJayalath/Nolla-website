@@ -198,7 +198,7 @@ function logoLayout(aspect: number) {
 /* ── section formations ───────────────────────────────────────────────────
    After the globe, the same 4 000 particles morph into a new 3-D shape for
    every section, so the whole page reads as ONE continuous particle film.   */
-type FormId = "wave" | "torus" | "helix" | "lattice" | "logo";
+type FormId = "wave" | "torus" | "helix" | "lattice" | "logo" | "burst" | "rings" | "dna" | "galaxy" | "sphere";
 const _f = { x: 0, y: 0, z: 0 };
 function formTarget(id: FormId, i: number, t: number, w: number) {
   switch (id) {
@@ -238,6 +238,44 @@ function formTarget(id: FormId, i: number, t: number, w: number) {
       const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
       const b = t * 0.13 + 0.5, cb = Math.cos(b), sb = Math.sin(b);
       _f.x = x1; _f.y = y * cb - z1 * sb; _f.z = y * sb + z1 * cb; break;
+    }
+    case "burst": {                                   // warp exit: streams radiate from one point
+      const k = i + 0.5, y0 = 1 - 2 * ((k * 0.61803398875) % 1), rr = Math.sqrt(Math.max(0, 1 - y0 * y0)), th = k * 2.399963;
+      const f = ((i * 0.381966) % 1 + t * 0.09) % 1;
+      const r = (0.5 + f * 7.5) * Math.max(0.65, w);
+      _f.x = Math.cos(th) * rr * r * 1.25; _f.y = y0 * r * 0.8; _f.z = Math.sin(th) * rr * r - 2; break;
+    }
+    case "rings": {                                   // gyroscope: three counter-rotating orbits
+      const k = i % 3, a = (((i / 3) | 0) / (COUNT / 3)) * Math.PI * 2 + t * (0.35 + k * 0.12) * (k === 1 ? -1 : 1);
+      const R = (2.6 + k * 1.05) * Math.max(0.65, w);
+      let x = Math.cos(a) * R, y = Math.sin(a) * R, z = 0;
+      const tx = t * (0.22 + k * 0.1) + k * 1.1, ty = k * 1.05 + t * 0.12;
+      const y1 = y * Math.cos(tx) - z * Math.sin(tx), z1 = y * Math.sin(tx) + z * Math.cos(tx);
+      _f.x = x * Math.cos(ty) + z1 * Math.sin(ty); _f.y = y1; _f.z = -x * Math.sin(ty) + z1 * Math.cos(ty); break;
+    }
+    case "dna": {                                     // long horizontal double helix with base-pair rungs
+      const strand = i & 1, s2 = (i >> 1) / (COUNT / 2);
+      const x = (s2 - 0.5) * 21 * Math.max(0.7, Math.min(1.25, w));
+      const ang = s2 * 5.2 * Math.PI * 2 + t * 0.9 + strand * Math.PI;
+      const r = 1.55; let k = 1;
+      if (i % 9 === 0) k = (((i * 0.618) % 1) * 2 - 1);
+      _f.x = x; _f.y = r * Math.cos(ang) * k - 0.4; _f.z = r * Math.sin(ang) * k; break;
+    }
+    case "galaxy": {                                  // spiral galaxy with a bright core
+      const u = ((i * 0.61803398875) % 1), arm = i % 3;
+      const r = Math.sqrt(u) * 6.6 * Math.max(0.7, w);
+      const a = arm * (Math.PI * 2 / 3) + r * 0.85 + t * 0.14 + (((i * 0.7548776662) % 1) - 0.5) * 0.5;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, y = (((i * 0.3247) % 1) - 0.5) * 0.7 * (1.2 - u);
+      const tl = 0.95, ct = Math.cos(tl), st = Math.sin(tl);
+      _f.x = x; _f.y = y * ct - z * st; _f.z = y * st + z * ct; break;
+    }
+    case "sphere": {                                  // meridian globe — the "reach us" network
+      const M = 28, m = i % M, u = ((i / M) | 0) / (COUNT / M);
+      const lat = (u - 0.5) * Math.PI, lon = (m / M) * Math.PI * 2 + t * 0.22;
+      const R = 3.9 * Math.max(0.65, w);
+      const x = Math.cos(lat) * Math.cos(lon) * R, y = Math.sin(lat) * R, z = Math.cos(lat) * Math.sin(lon) * R;
+      const tl = 0.4, ct = Math.cos(tl), st = Math.sin(tl);
+      _f.x = x; _f.y = y * ct - z * st; _f.z = y * st + z * ct; break;
     }
     default: _f.x = 0; _f.y = 0; _f.z = 0;
   }
@@ -812,7 +850,7 @@ function Scene() {
           fbTarget.current = cy < vh / 2 ? 1 - focus : 0;   // once the globe has scrolled past → formations
         }
         /* which section owns the viewport centre decides the formation */
-        const map: [string, FormId][] = [["industries","lattice"],["portfolio","wave"],["launches","helix"],["builtlast","torus"],["testimonials","torus"],["about","helix"],["tech","lattice"],["contact","logo"]];
+        const map: [string, FormId][] = [["industries","burst"],["portfolio","rings"],["launches","wave"],["builtlast","dna"],["testimonials","torus"],["about","logo"],["tech","galaxy"],["contact","sphere"]];
         for (const [id, f] of map) {
           const el = document.getElementById(id);
           if (!el) continue;
@@ -838,7 +876,10 @@ function Scene() {
       if (portEl) {
         const rect  = portEl.getBoundingClientRect();
         const raw3  = (window.innerHeight * 0.78 - rect.top) / (window.innerHeight * 0.52);
-        const blend = Math.min(Math.max(raw3, 0), 1);
+        /* fade the tunnel back out as the wormhole section scrolls away, so the
+           particles can morph into the next section's formation (burst exit) */
+        const out   = Math.min(Math.max((rect.bottom - window.innerHeight * 0.15) / (window.innerHeight * 0.75), 0), 1);
+        const blend = Math.min(Math.min(Math.max(raw3, 0), 1), out);
         setPortfolioSpiralBlend(blend);
         const rawDepth = (window.innerHeight - rect.top) / window.innerHeight;
         setTunnelDepth(Math.max(0, rawDepth));
@@ -1027,7 +1068,9 @@ function Scene() {
           /* section formation — eased per particle so the morph ripples */
           if (fb > 0.002 && fLive) {
             if (fId === "logo") {
-              _f.x = (logoBase[i3] - LOGO_X) * LF.s + LF.ox; _f.y = logoBase[i3+1] * LF.s + LF.oy; _f.z = logoBase[i3+2];
+              const lx = (logoBase[i3] - LOGO_X) * LF.s + LF.ox, lz = logoBase[i3+2];
+              const yaw = Math.sin(t * 0.55) * 0.5, cy2 = Math.cos(yaw), sy2 = Math.sin(yaw), br = 1 + 0.035 * Math.sin(t * 1.6);
+              _f.x = (lx * cy2 + lz * sy2) * br; _f.y = (logoBase[i3+1] * LF.s + LF.oy) * br; _f.z = -lx * sy2 + lz * cy2;
             } else formTarget(fId, i, t, wsc);
             const rate = 0.025 + ((i * 0.37) % 1) * 0.05;
             fLive[i3]   += (_f.x - fLive[i3])   * rate;
@@ -1205,7 +1248,7 @@ function Scene() {
           starB = 0.05;
         }
         if (fb > 0.002) {
-          const formB = fId === "logo" ? 0.62 : fId === "wave" ? 0.5 + Math.abs(Math.sin(t * 0.7 + phases[i3])) * 0.35 : 0.2 + Math.abs(Math.sin(t * 0.5 + phases[i3])) * 0.2;
+          const formB = fId === "logo" ? 0.62 : (fId === "rings" || fId === "dna" || fId === "sphere" || fId === "galaxy" || fId === "burst") ? 0.5 + Math.abs(Math.sin(t * 0.8 + phases[i3])) * 0.2 : fId === "wave" ? 0.5 + Math.abs(Math.sin(t * 0.7 + phases[i3])) * 0.35 : 0.2 + Math.abs(Math.sin(t * 0.5 + phases[i3])) * 0.2;
           starB = starB * (1 - fb) + formB * fb;
         }
 
