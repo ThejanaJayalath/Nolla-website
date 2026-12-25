@@ -101,7 +101,7 @@ export default function MdmDemo() {
                 </div>
 
                 <div className="mdm-device">
-                  <div><b>Samsung Galaxy A16</b><small>IMEI 3567•••••4512387</small></div>
+                  <div><b>Samsung Galaxy S21</b><small>IMEI 3567•••••4512387</small></div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     <span className="mdm-pill ok"><Check size={11} /> App installed</span>
                     <span className={`mdm-pill ${locked ? "bad" : mode === "temp" ? "warn" : "ok"}`}>{locked ? "Locked" : mode === "temp" ? "Temp unlock" : "Unlocked"}</span>

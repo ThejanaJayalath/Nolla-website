@@ -30,8 +30,8 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 
 /* ═════════════════ 1 · POS ═════════════════ */
 const ITEMS = [
-  { n: "Galaxy A16", p: 60000, e: "📱" }, { n: "Fast charger", p: 2500, e: "🔌" },
-  { n: "Earbuds", p: 6000, e: "🎧" },     { n: "Back case", p: 1200, e: "🛡️" },
+  { n: "Basmati rice 5kg", p: 3200, e: "🍚" }, { n: "Tea 400g", p: 1450, e: "🍵" },
+  { n: "Milk powder", p: 1980, e: "🥛" },       { n: "Bath soap x3", p: 870, e: "🧼" },
 ];
 function PosDemo() {
   const { ref, step } = useLoop(9, 900);       // 1-4 scan · 5 total · 6 paid · 7 bill leaves · 8 reset
@@ -60,7 +60,7 @@ function PosDemo() {
             <div className="sc-total"><span>Total</span><b>Rs {fmt(total)}</b></div>
             {paid && <div className="sc-stamp">PAID ✓</div>}
           </div>
-          <div className="sc-bag" style={{ opacity: out ? 1 : 0, transform: out ? "translateY(0) scale(1)" : "translateY(30px) scale(.6)" }}>🛍️<small>Receipt printed</small></div>
+          <div className="sc-bag" style={{ opacity: out ? 1 : 0, transform: out ? "translateY(0) scale(1)" : "translateY(30px) scale(.6)" }}>🖨️<small>Bill printed</small></div>
         </div>
       </div>
     </div>

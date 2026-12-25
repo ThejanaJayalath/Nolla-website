@@ -30,8 +30,8 @@ import {
 /* ── config ──────────────────────────────────────────────────────────── */
 const LITE         = typeof window !== "undefined" && (window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches);
 /* adaptive quality: flipped on by PerformanceMonitor when the device cannot hold ~50fps */
-const Q = { slow: false, n: 0 };
-const COUNT        = LITE ? 2_000 : 4_000;
+const Q = { slow: false, n: 0, last: 0 };
+const COUNT        = LITE ? 2_000 : 3_000;
 const LOGO_X       = 3.0;
 const LOGO_SCALE   = 2.5;
 const CONVERGE_DUR = 1.7;
@@ -938,6 +938,9 @@ function Scene() {
   useFrame(({ clock, size, camera }) => {
     if (Q.slow && (Q.n++ & 1)) return;          /* slow device → simulate every other frame */
     const t     = clock.getElapsedTime();
+    /* frame-rate independent easing: F = how many 60fps frames this step covers */
+    const F = Math.min(6, Math.max(1, (t - Q.last) * 60)); Q.last = t;
+    const ez = (r: number) => 1 - Math.pow(1 - r, F);
     const phase = phaseRef.current;
 
     /* 3-D parallax: camera drifts with the pointer on desktop and sways on its
@@ -947,11 +950,11 @@ function Scene() {
     const py = touch ? Math.cos(t * 0.27) * 0.25 : mouse.current.y * 0.6;
     const tubeB = getPortfolioSpiralBlend();
     const sy    = typeof window !== "undefined" ? window.scrollY : 0;
-    camera.position.x += (px - camera.position.x) * 0.04;
-    camera.position.y += (py - camera.position.y) * 0.04;
+    camera.position.x += (px - camera.position.x) * ez(0.04);
+    camera.position.y += (py - camera.position.y) * ez(0.04);
     /* cinematic dolly + roll tied to scroll position, FOV kick on fast scroll */
     const dolly = 8 + Math.sin(sy * 0.0009) * 0.7 * (1 - tubeB);
-    camera.position.z += (dolly - camera.position.z) * 0.05;
+    camera.position.z += (dolly - camera.position.z) * ez(0.05);
     camera.lookAt(0, 0, 0);
     camera.rotateZ((Math.sin(sy * 0.0007) * 0.045 + Math.max(-1, Math.min(1, signedVel.current * 0.02)) * 0.025) * (1 - tubeB));
     signedVel.current *= 0.9;
@@ -1033,13 +1036,13 @@ function Scene() {
 
       const G = globeRef.current;
       const statsBase = G ? G.pos : null;
-      fbRef.current += (fbTarget.current - fbRef.current) * 0.05;
+      fbRef.current += (fbTarget.current - fbRef.current) * ez(0.05);
       const fb = fbRef.current;
       /* gentle pointer parallax → real depth on the formations */
       {
         const pk = fb * (1 - spe3);
-        camera.position.x += (PTR_N.x * 0.9 * pk - camera.position.x) * 0.04;
-        camera.position.y += (-PTR_N.y * 0.55 * pk - camera.position.y) * 0.04;
+        camera.position.x += (PTR_N.x * 0.9 * pk - camera.position.x) * ez(0.04);
+        camera.position.y += (-PTR_N.y * 0.55 * pk - camera.position.y) * ez(0.04);
         camera.lookAt(0, 0, 0);
       }
       const gY = globeState.current.y;
@@ -1109,7 +1112,7 @@ function Scene() {
               const yaw = Math.sin(t * 0.55) * 0.5, cy2 = Math.cos(yaw), sy2 = Math.sin(yaw), br = 1 + 0.035 * Math.sin(t * 1.6);
               _f.x = (lx * cy2 + lz * sy2) * br; _f.y = (logoBase[i3+1] * LF.s + LF.oy) * br; _f.z = -lx * sy2 + lz * cy2;
             } else formTarget(fId, i, t, wsc);
-            const rate = 0.025 + ((i * 0.37) % 1) * 0.05;
+            const rate = Math.min(1, (0.025 + ((i * 0.37) % 1) * 0.05) * F);
             fLive[i3]   += (_f.x - fLive[i3])   * rate;
             fLive[i3+1] += (_f.y - fLive[i3+1]) * rate;
             fLive[i3+2] += (_f.z - fLive[i3+2]) * rate;
@@ -1308,7 +1311,7 @@ function Scene() {
   return (
     <>
       <PortalEntrance />
-      <WarpStreams count={typeof window !== "undefined" && window.innerWidth < 768 ? 350 : 1500} />
+      <WarpStreams count={typeof window !== "undefined" && window.innerWidth < 768 ? 350 : 900} />
       <points geometry={geometry} material={material} />
     </>
   );
@@ -1320,7 +1323,7 @@ export default function ParticleSystem() {
     <div className="particle-layer" style={{ position:"fixed", inset:0, zIndex:0, pointerEvents:"none" }}>
       <Canvas
         style={{ width:"100%", height:"100%" }}
-        dpr={LITE ? 1 : [1, 1.5]}
+        dpr={LITE ? 1 : [1, 1.25]}
         camera={{ position:[0,0,8], fov:62 }}
         gl={{ alpha:true, antialias:!LITE, powerPreference:"high-performance" }}
       >
