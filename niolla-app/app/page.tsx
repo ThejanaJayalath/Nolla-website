@@ -7,6 +7,7 @@ import Hero from "@/components/Hero";
 import TrustBar from "@/components/TrustBar";
 import Industries from "@/components/Industries";
 import Showcase from "@/components/Showcase";
+import MdmDemo from "@/components/MdmDemo";
 import Launches from "@/components/Launches";
 import BuiltToLast from "@/components/BuiltToLast";
 import Stats from "@/components/Stats";
@@ -70,6 +71,7 @@ export default function Home() {
         <Portfolio />
         <Industries />
         <Showcase />
+        <MdmDemo />
         <Process />
         <Launches />
         <BuiltToLast />
