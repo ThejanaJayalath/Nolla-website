@@ -27,17 +27,17 @@ function Counter({ target, suffix, inView }: { target: number; suffix: string; i
 }
 
 const CARDS = [
-  { num: 10,  suffix: "+", tag: "DELIVERED",  label: "Products shipped",   sub: "8 industries",
-    desc: "Enterprise-grade products across insurance, retail, healthcare and logistics.",
+  { num: 170, suffix: "+", tag: "ISLAND-WIDE", label: "POS deployments",   sub: "PositiQ · NIOLLA POS",
+    desc: "Point-of-sale systems running in 170+ locations across Sri Lanka — billing, stock and multi-branch sales.",
     accent: "120,190,255", fill: 0.72, bars: [38, 55, 42, 70, 60, 88, 76] },
-  { num: 300, suffix: "+", tag: "WORLDWIDE",  label: "Happy customers",    sub: "Sri Lanka & beyond",
-    desc: "Startups and enterprises that stay with us because results speak.",
+  { num: 300, suffix: "+", tag: "CUSTOMERS",  label: "Customers in Sri Lanka", sub: "Finance · retail · travel",
+    desc: "Businesses that trust Niolla for finance, retail, travel, distribution and more.",
     accent: "170,140,255", fill: 0.9,  bars: [30, 44, 58, 52, 74, 82, 96] },
-  { num: 5,   suffix: "+", tag: "EXPERIENCE", label: "Years building",     sub: "Distributed systems",
-    desc: "Half a decade of cloud-native architecture and mobile platforms that scale.",
+  { num: 100, suffix: "+", tag: "E-COMMERCE", label: "Websites delivered", sub: "Fashion · retail · services",
+    desc: "Online stores with accounts, wishlists, loyalty points, vouchers, payments and order tracking.",
     accent: "255,190,110", fill: 0.55, bars: [20, 34, 46, 58, 66, 78, 90] },
-  { num: 99,  suffix: "%", tag: "VERIFIED",   label: "Client satisfaction", sub: "Measured post-delivery",
-    desc: "Retention and post-delivery scores confirm every project ends well.",
+  { num: 10,  suffix: "+", tag: "PRODUCTS",   label: "Products we own & run", sub: "InsureEase · NDE · NEXACHAT",
+    desc: "Insurance, distribution, CRM, POS, travel and internal tools — built, hosted and supported by us.",
     accent: "110,235,190", fill: 0.99, bars: [80, 86, 90, 88, 94, 97, 99] },
 ];
 

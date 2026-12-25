@@ -18,7 +18,7 @@ import { useLenis } from "./LenisProvider";
 
 export type MobileStep = {
   n: string; title: string; desc: string; tag: string; accent: string;
-  points: string[];
+  points: string[]; kind?: "product" | "phase"; meta?: string;
 };
 
 const PRE   = 0.7;   // intro units before card 1 starts (header + tunnel only)
@@ -224,17 +224,17 @@ export default function ProcessMobile({ steps, wide = false }: { steps: MobileSt
             color: "var(--t2)",
           }}>
             <span style={{ width: 22, height: 1, background: "rgba(255,255,255,.4)" }} />
-            How We Work
+            Built by Niolla
             <span style={{ width: 22, height: 1, background: "rgba(255,255,255,.4)" }} />
           </div>
           <h2 style={{
             fontFamily: "var(--font-outfit)", fontSize: "clamp(34px, 10.5vw, 48px)",
             fontWeight: 900, color: "#fff", letterSpacing: -1.5, lineHeight: 1.05, marginBottom: 14,
           }}>
-            Our <span style={{ display: "block" }}>Proven Process</span>
+            Our Products <span style={{ display: "block" }}>&amp; Proven Process</span>
           </h2>
           <p style={{ fontSize: 14, color: "rgba(255,255,255,.6)", lineHeight: 1.7, maxWidth: 300, margin: "0 auto" }}>
-            Four phases. On time, on budget, zero surprises.
+            Six products we own and run, then the five steps behind every system.
           </p>
         </div>
 
@@ -262,7 +262,7 @@ export default function ProcessMobile({ steps, wide = false }: { steps: MobileSt
           const a = s.accent;
           return (
             <div
-              key={s.n}
+              key={s.kind + s.n}
               style={{
                 position: "absolute", left: "50%", top: "44%", width: wide ? "min(86vw, 640px)" : "min(88vw, 460px)",
                 transform: `translate(-50%, -50%) translate3d(0,0,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${sc})`,
@@ -289,7 +289,7 @@ export default function ProcessMobile({ steps, wide = false }: { steps: MobileSt
                     padding: "5px 12px", borderRadius: 20,
                   }}>{s.tag}</span>
                   <span style={{ fontFamily: "var(--font-outfit)", fontSize: 11, fontWeight: 700, letterSpacing: ".18em", color: "rgba(255,255,255,.4)" }}>
-                    {String(i + 1).padStart(2, "0")} / {String(N).padStart(2, "0")}
+                    {s.kind === "product" ? `PRODUCT ${String(i + 1).padStart(2, "0")} / 06` : `${String(i - 5).padStart(2, "0")} / 05`}
                   </span>
                 </div>
 
@@ -298,12 +298,13 @@ export default function ProcessMobile({ steps, wide = false }: { steps: MobileSt
                   fontSize: wide ? "clamp(100px, 11vw, 150px)" : "clamp(84px, 26vw, 116px)", letterSpacing: "-0.05em", margin: "14px 0 6px",
                   color: "transparent", WebkitTextStroke: `1.5px rgba(${a},.7)`,
                   filter: `drop-shadow(0 0 22px rgba(${a},.4))`,
-                }}>{s.n}</div>
+                }}>{s.kind === "product" ? "" : s.n}</div>
 
                 <h3 style={{
                   position: "relative", fontFamily: "var(--font-outfit)", fontSize: "clamp(26px, 7.6vw, 32px)",
                   fontWeight: 900, color: "#fff", letterSpacing: -.8, marginBottom: 10,
                 }}>{s.title}</h3>
+                {s.meta && <div style={{ position: "relative", fontSize: 10, fontWeight: 800, letterSpacing: ".14em", textTransform: "uppercase", color: `rgb(${a})`, marginBottom: 10 }}>{s.meta}</div>}
                 <p style={{ position: "relative", fontSize: wide ? 15.5 : 13.5, lineHeight: 1.7, color: "rgba(255,255,255,.72)" }}>
                   {s.desc}
                 </p>
@@ -325,7 +326,7 @@ export default function ProcessMobile({ steps, wide = false }: { steps: MobileSt
         {/* step rail — tap to jump */}
         <div style={{
           position: "absolute", left: 20, right: 20, bottom: "max(104px, calc(env(safe-area-inset-bottom) + 96px))",
-          zIndex: 20, display: "flex", gap: 8,
+          zIndex: 20, display: "flex", gap: N > 6 ? 4 : 8,
           opacity: clamp((p - PRE * 0.6) * 3), pointerEvents: p > PRE * 0.6 ? "auto" : "none",
         }}>
           {steps.map((s, i) => {
@@ -333,7 +334,7 @@ export default function ProcessMobile({ steps, wide = false }: { steps: MobileSt
             const on = i === active;
             return (
               <button
-                key={s.n} onClick={() => goTo(i)} aria-label={`Go to ${s.title}`}
+                key={s.kind + s.n} onClick={() => goTo(i)} aria-label={`Go to ${s.title}`}
                 style={{ flex: 1, background: "none", border: 0, padding: "10px 0 0", textAlign: "left", cursor: "pointer" }}
               >
                 <div style={{ height: 3, borderRadius: 2, background: "rgba(255,255,255,.14)", overflow: "hidden" }}>
@@ -342,10 +343,10 @@ export default function ProcessMobile({ steps, wide = false }: { steps: MobileSt
                     background: `rgb(${s.accent})`, boxShadow: on ? `0 0 10px rgb(${s.accent})` : "none",
                   }} />
                 </div>
-                <div style={{
+                {N <= 6 && <div style={{
                   marginTop: 7, fontSize: 9, fontWeight: 800, letterSpacing: ".14em", textTransform: "uppercase",
                   color: on ? "#fff" : "rgba(255,255,255,.35)", transition: "color .3s",
-                }}>{s.n} {s.title}</div>
+                }}>{s.n} {s.title}</div>}
               </button>
             );
           })}

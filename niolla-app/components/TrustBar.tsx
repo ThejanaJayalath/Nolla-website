@@ -4,14 +4,14 @@ import {
 } from "lucide-react";
 
 const items = [
-  { Icon: Landmark,      label: "Finance Sector" },
-  { Icon: ShoppingBag,   label: "Retail Industry" },
-  { Icon: ShieldCheck,   label: "Insurance Firms" },
-  { Icon: HeartPulse,    label: "Healthcare" },
-  { Icon: Truck,         label: "Logistics" },
-  { Icon: Building2,     label: "Enterprise" },
+  { Icon: ShieldCheck,   label: "Insurance" },
+  { Icon: Landmark,      label: "Finance & Micro-credit" },
+  { Icon: ShoppingBag,   label: "Retail & Fashion" },
+  { Icon: Truck,         label: "Distribution & Logistics" },
   { Icon: ShoppingCart,  label: "E-Commerce" },
-  { Icon: GraduationCap, label: "Education" },
+  { Icon: Building2,     label: "Investments" },
+  { Icon: HeartPulse,    label: "Healthcare" },
+  { Icon: GraduationCap, label: "Marketplaces & Travel" },
 ];
 
 export default function TrustBar() {

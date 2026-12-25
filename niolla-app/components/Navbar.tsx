@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import ThemeToggle from "./ThemeToggle";
+import { QUOTE_URL, NEXA_URL } from "@/lib/links";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLenis } from "./LenisProvider";
@@ -164,7 +165,13 @@ export default function Navbar() {
             <NavLink key={l.href} label={l.label} onClick={() => scrollTo(l.href)} />
           ))}
           <li style={{ marginLeft: 12 }}>
-            <NavCTA onClick={() => scrollTo("#contact")} />
+            <a href={NEXA_URL} target="_blank" rel="noopener noreferrer" className="nav-login" style={{ cursor: "none" }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+              NEXA Login
+            </a>
+          </li>
+          <li style={{ marginLeft: 8 }}>
+            <NavCTA onClick={() => window.open(QUOTE_URL, "_blank", "noopener")} />
           </li>
           <li style={{ marginLeft: 6, display: "flex" }}><ThemeToggle /></li>
         </ul>
@@ -273,8 +280,18 @@ export default function Navbar() {
                 animate={{ opacity: 1, y: 0, transition: { delay: 0.2 + links.length * 0.07, duration: 0.6, ease: [0.16, 1, 0.3, 1] } }}
                 style={{ position: "relative", padding: "10px 22px 24px" }}
               >
+                <a
+                  href={NEXA_URL} target="_blank" rel="noopener noreferrer"
+                  style={{
+                    display: "block", textAlign: "center", textDecoration: "none", width: "100%", padding: "14px", marginBottom: 10, borderRadius: 16,
+                    border: "1px solid rgba(160,200,255,.4)", color: "#cfe3ff", background: "rgba(140,190,255,.08)",
+                    fontFamily: "var(--font-outfit)", fontSize: 12, fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase",
+                  }}
+                >
+                  Login to NEXA
+                </a>
                 <button
-                  onClick={() => scrollTo("#contact")}
+                  onClick={() => window.open(QUOTE_URL, "_blank", "noopener")}
                   style={{
                     width: "100%", padding: "16px", border: "none", borderRadius: 16, cursor: "pointer",
                     background: "linear-gradient(110deg,#9fd0ff,#b9a3ff 55%,#8cf0cb)", color: "#06070c",
@@ -297,6 +314,9 @@ export default function Navbar() {
       {/* ── Shared styles ───────────────────────────────────────────────── */}
       <style>{`
         /* text flip — desktop nav links */
+        .nav-login{ display:inline-flex; align-items:center; gap:7px; padding:9px 16px; border-radius:4px; font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase;
+          color:var(--t1); border:1px solid var(--border); text-decoration:none; transition:border-color .3s, background .3s, transform .3s var(--ease); }
+        .nav-login:hover{ border-color:var(--accent); background:rgba(140,190,255,.1); transform:translateY(-1px); }
         .nf-a {
           display: block; color: var(--t3);
           transition: transform .4s var(--ease), color .3s;

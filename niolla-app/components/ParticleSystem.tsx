@@ -195,10 +195,16 @@ function logoLayout(aspect: number) {
   return { s, ox: LOGO_X * s, oy: 0 };
 }
 
+/* normalised pointer (−1…1) for the formation parallax */
+const PTR_N = { x: 0, y: 0 };
+if (typeof window !== "undefined") {
+  window.addEventListener("pointermove", e => { PTR_N.x = (e.clientX / window.innerWidth) * 2 - 1; PTR_N.y = (e.clientY / window.innerHeight) * 2 - 1; }, { passive: true });
+}
+
 /* ── section formations ───────────────────────────────────────────────────
    After the globe, the same 4 000 particles morph into a new 3-D shape for
    every section, so the whole page reads as ONE continuous particle film.   */
-type FormId = "wave" | "torus" | "helix" | "lattice" | "logo";
+type FormId = "wave" | "torus" | "helix" | "lattice" | "logo" | "burst" | "rings" | "dna" | "galaxy" | "sphere" | "milky";
 const _f = { x: 0, y: 0, z: 0 };
 function formTarget(id: FormId, i: number, t: number, w: number) {
   switch (id) {
@@ -238,6 +244,63 @@ function formTarget(id: FormId, i: number, t: number, w: number) {
       const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
       const b = t * 0.13 + 0.5, cb = Math.cos(b), sb = Math.sin(b);
       _f.x = x1; _f.y = y * cb - z1 * sb; _f.z = y * sb + z1 * cb; break;
+    }
+    case "burst": {                                   // warp exit: streams radiate from one point
+      const k = i + 0.5, y0 = 1 - 2 * ((k * 0.61803398875) % 1), rr = Math.sqrt(Math.max(0, 1 - y0 * y0)), th = k * 2.399963;
+      const f = ((i * 0.381966) % 1 + t * 0.09) % 1;
+      const r = (0.5 + f * 7.5) * Math.max(0.65, w);
+      _f.x = Math.cos(th) * rr * r * 1.25; _f.y = y0 * r * 0.8; _f.z = Math.sin(th) * rr * r - 2; break;
+    }
+    case "rings": {                                   // gyroscope: three counter-rotating orbits
+      const k = i % 3, a = (((i / 3) | 0) / (COUNT / 3)) * Math.PI * 2 + t * (0.35 + k * 0.12) * (k === 1 ? -1 : 1);
+      const R = (2.6 + k * 1.05) * Math.max(0.65, w);
+      let x = Math.cos(a) * R, y = Math.sin(a) * R, z = 0;
+      const tx = t * (0.22 + k * 0.1) + k * 1.1, ty = k * 1.05 + t * 0.12;
+      const y1 = y * Math.cos(tx) - z * Math.sin(tx), z1 = y * Math.sin(tx) + z * Math.cos(tx);
+      _f.x = x * Math.cos(ty) + z1 * Math.sin(ty); _f.y = y1; _f.z = -x * Math.sin(ty) + z1 * Math.cos(ty); break;
+    }
+    case "dna": {                                     // tall vertical double helix with base-pair rungs
+      const strand = i & 1, s2 = (i >> 1) / (COUNT / 2);
+      const y = (s2 - 0.5) * 12;
+      const ang = s2 * 4.6 * Math.PI * 2 + t * 0.9 + strand * Math.PI;
+      const r = 1.9 * Math.max(0.7, Math.min(1.2, w)); let k = 1;
+      if (i % 9 === 0) k = (((i * 0.618) % 1) * 2 - 1);
+      _f.x = r * Math.cos(ang) * k; _f.y = y; _f.z = r * Math.sin(ang) * k; break;
+    }
+    case "galaxy": {                                  // spiral galaxy with a bright core
+      const u = ((i * 0.61803398875) % 1), arm = i % 3;
+      const r = Math.sqrt(u) * 6.6 * Math.max(0.7, w);
+      const a = arm * (Math.PI * 2 / 3) + r * 0.85 + t * 0.14 + (((i * 0.7548776662) % 1) - 0.5) * 0.5;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, y = (((i * 0.3247) % 1) - 0.5) * 0.7 * (1.2 - u);
+      const tl = 0.95, ct = Math.cos(tl), st = Math.sin(tl);
+      _f.x = x; _f.y = y * ct - z * st; _f.z = y * st + z * ct; break;
+    }
+    case "sphere": {                                  // meridian globe — the "reach us" network
+      const M = 28, m = i % M, u = ((i / M) | 0) / (COUNT / M);
+      const lat = (u - 0.5) * Math.PI, lon = (m / M) * Math.PI * 2 + t * 0.22;
+      const R = 3.9 * Math.max(0.65, w);
+      const x = Math.cos(lat) * Math.cos(lon) * R, y = Math.sin(lat) * R, z = Math.cos(lat) * Math.sin(lon) * R;
+      const tl = 0.4, ct = Math.cos(tl), st = Math.sin(tl);
+      _f.x = x; _f.y = y * ct - z * st; _f.z = y * st + z * ct; break;
+    }
+    case "milky": {                                   // Mandakini: a spinning barred spiral galaxy, bright core, two main arms
+      const u = ((i * 0.61803398875) % 1), v = ((i * 0.7548776662) % 1), q = ((i * 0.5698402909) % 1);
+      const ww = Math.max(0.7, Math.min(1.3, w));
+      let x: number, y: number, z: number;
+      if (u < 0.2) {                                   // dense glowing bulge
+        const r = Math.pow(v, 1.7) * 1.7 * ww, a = q * Math.PI * 2 + t * 0.9 / (r + 0.5);
+        x = Math.cos(a) * r * 1.25; z = Math.sin(a) * r; y = (((i * 0.3247) % 1) - 0.5) * 0.9 * (1.4 - r / 2);
+      } else {                                         // logarithmic spiral arms, differential rotation
+        const arm = i % 4 < 3 ? i % 2 : 2;               // 2 strong arms + a faint third
+        const r = (0.9 + Math.pow(v, 0.72) * 7.4) * ww;
+        const off = (q - 0.5) * (0.5 + r * 0.16) * (arm === 2 ? 2.2 : 1) + (((i * 0.41421) % 1) - 0.5) * 0.25;
+        const a = arm * Math.PI + 1.95 * Math.log(r / ww + 0.35) * 1.9 + off / (r + 0.5) + t * 0.5 / Math.sqrt(r + 0.8);
+        x = Math.cos(a) * r * 1.25; z = Math.sin(a) * r; y = (((i * 0.2360679775) % 1) - 0.5) * 0.35;
+      }
+      const tl = 1.0, ct = Math.cos(tl), st = Math.sin(tl);
+      const y1 = y * ct - z * st, z1 = y * st + z * ct;
+      const rz = -0.3, cr = Math.cos(rz), sr = Math.sin(rz);
+      _f.x = x * cr - y1 * sr; _f.y = x * sr + y1 * cr; _f.z = z1 - 0.5; break;
     }
     default: _f.x = 0; _f.y = 0; _f.z = 0;
   }
@@ -812,7 +875,7 @@ function Scene() {
           fbTarget.current = cy < vh / 2 ? 1 - focus : 0;   // once the globe has scrolled past → formations
         }
         /* which section owns the viewport centre decides the formation */
-        const map: [string, FormId][] = [["portfolio","wave"],["testimonials","torus"],["about","helix"],["tech","lattice"],["contact","logo"]];
+        const map: [string, FormId][] = [["industries","burst"],["portfolio","rings"],["launches","wave"],["builtlast","dna"],["testimonials","torus"],["about","logo"],["tech","galaxy"],["contact","sphere"]];
         for (const [id, f] of map) {
           const el = document.getElementById(id);
           if (!el) continue;
@@ -820,7 +883,7 @@ function Scene() {
           if (r.top < vh * 0.55 && r.bottom > vh * 0.45) { formId.current = f; break; }
         }
         const ft = document.querySelector("footer");
-        if (ft && ft.getBoundingClientRect().top < vh * 0.5) formId.current = "logo";
+        if (ft && ft.getBoundingClientRect().top < vh * 0.7) formId.current = "milky";
       }
 
       /* stats */
@@ -838,7 +901,10 @@ function Scene() {
       if (portEl) {
         const rect  = portEl.getBoundingClientRect();
         const raw3  = (window.innerHeight * 0.78 - rect.top) / (window.innerHeight * 0.52);
-        const blend = Math.min(Math.max(raw3, 0), 1);
+        /* fade the tunnel back out as the wormhole section scrolls away, so the
+           particles can morph into the next section's formation (burst exit) */
+        const out   = Math.min(Math.max((rect.bottom - window.innerHeight * 0.15) / (window.innerHeight * 0.75), 0), 1);
+        const blend = Math.min(Math.min(Math.max(raw3, 0), 1), out);
         setPortfolioSpiralBlend(blend);
         const rawDepth = (window.innerHeight - rect.top) / window.innerHeight;
         setTunnelDepth(Math.max(0, rawDepth));
@@ -964,6 +1030,13 @@ function Scene() {
       const statsBase = G ? G.pos : null;
       fbRef.current += (fbTarget.current - fbRef.current) * 0.05;
       const fb = fbRef.current;
+      /* gentle pointer parallax → real depth on the formations */
+      {
+        const pk = fb * (1 - spe3);
+        camera.position.x += (PTR_N.x * 0.9 * pk - camera.position.x) * 0.04;
+        camera.position.y += (-PTR_N.y * 0.55 * pk - camera.position.y) * 0.04;
+        camera.lookAt(0, 0, 0);
+      }
       const gY = globeState.current.y;
       const gS = globeState.current.ready ? globeState.current.s : Math.min(1, Math.max(0.3, HALF_H * (size.width / size.height) * 0.8 / SPHERE_R));
       const fLive = formLive.current;
@@ -1027,7 +1100,9 @@ function Scene() {
           /* section formation — eased per particle so the morph ripples */
           if (fb > 0.002 && fLive) {
             if (fId === "logo") {
-              _f.x = (logoBase[i3] - LOGO_X) * LF.s + LF.ox; _f.y = logoBase[i3+1] * LF.s + LF.oy; _f.z = logoBase[i3+2];
+              const lx = (logoBase[i3] - LOGO_X) * LF.s + LF.ox, lz = logoBase[i3+2];
+              const yaw = Math.sin(t * 0.55) * 0.5, cy2 = Math.cos(yaw), sy2 = Math.sin(yaw), br = 1 + 0.035 * Math.sin(t * 1.6);
+              _f.x = (lx * cy2 + lz * sy2) * br; _f.y = (logoBase[i3+1] * LF.s + LF.oy) * br; _f.z = -lx * sy2 + lz * cy2;
             } else formTarget(fId, i, t, wsc);
             const rate = 0.025 + ((i * 0.37) % 1) * 0.05;
             fLive[i3]   += (_f.x - fLive[i3])   * rate;
@@ -1205,7 +1280,7 @@ function Scene() {
           starB = 0.05;
         }
         if (fb > 0.002) {
-          const formB = fId === "logo" ? 0.62 : fId === "wave" ? 0.5 + Math.abs(Math.sin(t * 0.7 + phases[i3])) * 0.35 : 0.2 + Math.abs(Math.sin(t * 0.5 + phases[i3])) * 0.2;
+          const formB = fId === "logo" ? 0.62 : (fId === "milky" || fId === "rings" || fId === "dna" || fId === "sphere" || fId === "galaxy" || fId === "burst") ? 0.5 + Math.abs(Math.sin(t * 0.8 + phases[i3])) * 0.2 : fId === "wave" ? 0.5 + Math.abs(Math.sin(t * 0.7 + phases[i3])) * 0.35 : 0.2 + Math.abs(Math.sin(t * 0.5 + phases[i3])) * 0.2;
           starB = starB * (1 - fb) + formB * fb;
         }
 

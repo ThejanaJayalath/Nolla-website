@@ -1,4 +1,5 @@
 "use client";
+import { QUOTE_URL } from "@/lib/links";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import MagneticBtn from "./MagneticBtn";
@@ -165,9 +166,9 @@ export default function Hero() {
             lineHeight:1.85, marginBottom:48,
           }}
         >
-          Custom ERP, CRM, and Mobile Apps that automate your business and drive
-          real growth. Built for Finance, Retail &amp; Insurance — engineered to
-          scale without limits.
+          Custom software, POS systems, e-commerce platforms and enterprise
+          solutions — designed and built in Sri Lanka. We inspire digital
+          journeys for finance, insurance, retail and beyond.
         </motion.p>
 
         {/* CTAs */}
@@ -187,7 +188,7 @@ export default function Hero() {
           </MagneticBtn>
           <MagneticBtn strength={0.3}>
             <HeroButton
-              onClick={() => scrollTo("#contact")}
+              onClick={() => window.open(QUOTE_URL, "_blank", "noopener")}
               label="Get a Free Quote"
               icon={<ChatIcon />}
             />
@@ -205,9 +206,9 @@ export default function Hero() {
           }}
         >
           {[
-            { val:"10+", label:"Products shipped" },
-            { val:"5yrs", label:"In the industry" },
-            { val:"300+", label:"Customers worldwide" },
+            { val:"170+", label:"POS deployments" },
+            { val:"100+", label:"E-commerce sites" },
+            { val:"300+", label:"Customers in Sri Lanka" },
           ].map(s => (
             <div key={s.label}>
               <div style={{ fontFamily:"var(--font-outfit)", fontSize:"clamp(22px,2.6vw,28px)",
