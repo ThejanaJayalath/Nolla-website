@@ -187,7 +187,7 @@ function CrmDemo() {
       <div className="sc-kan">
         {COLS.map(c => <div key={c} className="sc-col"><small>{c}</small></div>)}
         {LEADS.map((l, i) => (
-          <div key={l.n} className="sc-lead" style={{ left: `calc(${l.c[k] * 33.333}% + 7px)`, top: 34 + i * 64, width: "calc(33.333% - 14px)" }}>
+          <div key={l.n} className="sc-lead" style={{ left: `calc(${l.c[k] * 33.333}% + var(--m,7px))`, top: 34 + i * 64, width: "calc(33.333% - var(--m,7px) * 2)" }}>
             <b>{l.n}</b><span>{l.s}</span><em>{l.v}</em>
           </div>
         ))}
@@ -303,7 +303,12 @@ export default function Showcase() {
         .sc-lead{ position:absolute; padding:9px 11px; border-radius:12px; background:linear-gradient(135deg,rgba(255,120,160,.3),rgba(255,255,255,.08)); border:1px solid rgba(255,120,160,.5); display:flex; flex-direction:column; gap:1px; transition:left 1s cubic-bezier(.6,.05,.3,1); box-shadow:0 10px 26px rgba(0,0,0,.4); }
         .sc-lead b{ font-size:11.5px; color:#fff } .sc-lead span{ font-size:9.5px; color:rgba(255,255,255,.6) } .sc-lead em{ font-size:10.5px; font-style:normal; font-weight:800; color:#ffb3cb }
         @media (max-width:900px){ .sc-row,.sc-row.rev{ grid-template-columns:1fr } .sc-row.rev .sc-text{ order:0 } .sc-dev,.sc-row.rev .sc-dev{ transform:none } }
-        @media (max-width:520px){ .sc-dev{ height:330px } .sc-pos-body{ grid-template-columns:1fr; grid-template-rows:auto 1fr } .sc-tiles{ grid-template-columns:repeat(4,1fr) } .sc-tile{ padding:8px 4px; align-items:center; text-align:center } .sc-tile em{ display:none } .sc-tile b{ font-size:20px } .sc-tile span{ font-size:9px }
+        @media (max-width:520px){ .sc-row{ padding:16px !important; gap:18px } .sc-row .sc-text h3{ font-size:26px !important } .sc-row .sc-text p{ font-size:13.5px !important }
+          .sc-bag{ left:auto; right:6px; top:-4px; margin:0; width:auto; font-size:24px; z-index:3 } .sc-bag small{ display:none } .sc-bill-h small{ display:none } .sc-bill{ min-height:150px } .sc-stamp{ font-size:14px; bottom:40px }
+          .sc-phone{ height:300px } .sc-dev{ height:340px }
+          .sc-dev{ height:330px } .sc-erp.sc-dev{ height:400px } .sc-erp .sc-map{ flex:none; height:215px } .sc-erp-foot{ padding:0 12px 12px } .sc-toast{ font-size:11px; padding:8px 10px }
+          .sc-dist.sc-dev{ height:360px } .sc-dist .sc-map{ flex:none; height:210px }
+          .sc-crm.sc-dev{ height:350px } .sc-crm-inbox{ font-size:10.5px; margin:10px 12px 0; padding:7px 11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block } .sc-pulse{ display:inline-block; margin-right:7px } .sc-kan{ height:230px !important; margin:10px 10px 12px; --m:4px } .sc-col{ margin:0 4px; padding:7px 7px } .sc-col small{ font-size:8.5px } .sc-lead b{ font-size:10.5px } .sc-lead em{ font-size:9.5px } .sc-pos-body{ grid-template-columns:1fr; grid-template-rows:auto 1fr } .sc-tiles{ grid-template-columns:repeat(4,1fr) } .sc-tile{ padding:8px 4px; align-items:center; text-align:center } .sc-tile em{ display:none } .sc-tile b{ font-size:20px } .sc-tile span{ font-size:9px }
           .sc-dist-side{ grid-template-columns:1fr 1fr } .sc-dist-side .sc-kpi:last-child{ grid-column:1 / -1 } .sc-erp-foot{ grid-template-columns:1fr } .sc-bars{ height:30px } .sc-lead{ padding:6px 7px } .sc-lead span{ display:none } }
       `}</style>
     </section>

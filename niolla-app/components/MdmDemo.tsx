@@ -215,8 +215,14 @@ export default function MdmDemo() {
         .mdm-code{ justify-content:center; gap:14px; background:rgba(10,6,30,.82); backdrop-filter:blur(8px); text-align:center } .mdm-code h4{ font-family:var(--font-outfit); font-size:15px; font-weight:800 }
         .mdm-dig{ display:flex; gap:7px } .mdm-dig i{ width:28px; height:36px; border-radius:9px; display:grid; place-items:center; font-style:normal; font-weight:900; font-size:17px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); transition:all .25s } .mdm-dig i.on{ background:rgba(150,130,255,.4); border-color:#cbbfff; transform:translateY(-3px) }
         .mdm-keys{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:78% } .mdm-keys span{ padding:9px 0; border-radius:12px; background:rgba(255,255,255,.08); font-size:14px; font-weight:700; transition:background .2s } .mdm-keys span.hit{ background:rgba(150,130,255,.45) }
-        @media (max-width:900px){ .mdm-grid{ grid-template-columns:1fr } .mdm-stage{ min-height:520px } .mdm-phone{ transform:none } }
-        @media (max-width:420px){ .mdm-btns{ grid-template-columns:1fr } }
+        @media (max-width:900px){ .mdm-grid{ grid-template-columns:1fr; gap:14px } .mdm-grid > *:nth-child(2){ order:-1 } .mdm-stage{ min-height:0; padding:8px 0 4px } .mdm-phone{ transform:none; width:min(236px,64vw) } .mdm-aura{ width:340px; height:340px } }
+        @media (max-width:600px){
+          .mdm-console{ padding:16px !important; gap:12px } .mdm-device{ padding:10px 0 } .mdm-device b{ font-size:15px }
+          .mdm-btn{ padding:12px 8px; font-size:12px; gap:6px; border-radius:12px } .mdm-btns{ gap:8px }
+          .mdm-log{ min-height:0; padding:10px 12px } .mdm-l{ font-size:11px } .mdm-l:nth-of-type(n+4){ display:none }
+          .mdm-time{ font-size:50px } .mdm-sub{ font-size:10px } .mdm-apps{ gap:9px; padding:0 14px } .mdm-apps span{ font-size:17px; border-radius:12px }
+          .mdm-lock p{ font-size:10.5px } .mdm-lock h4{ font-size:19px } .mdm-padlock{ width:64px; height:64px } .mdm-pay{ padding:9px 18px; font-size:11px }
+        }
         @media (prefers-reduced-motion: reduce){ .mdm-phone,.mdm-scan,.mdm-btn.hint{ animation:none } }
       `}</style>
     </section>
