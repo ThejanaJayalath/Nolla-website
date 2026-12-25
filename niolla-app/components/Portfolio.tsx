@@ -10,14 +10,14 @@ import { setPortalBurst, setPortalProgress } from "@/lib/sectionScroll";
 type Item = {
   kind: "product" | "phase";
   n: string; title: string; tag: string; accent: string;
-  desc: string; points: string[]; meta?: string;
+  desc: string; points: string[]; meta?: string; img?: number;
 };
 const steps: Item[] = [
-  { kind: "product", n: "01", tag: "Insurance", title: "InsureEase", accent: "64,140,255",
+  { kind: "product", n: "01", tag: "Insurance", title: "InsureEase", img: 15, accent: "64,140,255",
     meta: "Customer · LOLC Life Assurance",
     desc: "Our life insurance management system for web and mobile — plan selection, onboarding, policies, claims and payments in one place.",
     points: ["AI plan recommendation", "Real-time claims", "24/7 AI chat"] },
-  { kind: "product", n: "02", tag: "Point of sale", title: "PositiQ · NIOLLA POS", accent: "40,190,170",
+  { kind: "product", n: "02", tag: "Point of sale", title: "PositiQ · NIOLLA POS", img: 1, accent: "40,190,170",
     meta: "170+ locations island-wide",
     desc: "Local-first sales and inventory for shops with unreliable power or internet. Multi-branch billing with real-time analytics.",
     points: ["Works offline", "Multi-branch", "Live analytics"] },
@@ -25,15 +25,15 @@ const steps: Item[] = [
     meta: "One shared team inbox",
     desc: "Leads, customers and one inbox for WhatsApp, Facebook, Instagram, Telegram and web chat.",
     points: ["WhatsApp", "Instagram", "Telegram"] },
-  { kind: "product", n: "04", tag: "Distribution", title: "NDE", accent: "255,170,60",
+  { kind: "product", n: "04", tag: "Distribution", title: "NDE", img: 8, accent: "255,170,60",
     meta: "Niolla Distributed Engine",
     desc: "Stock, orders, routes and collections for distributors and wholesalers, with secure passcode sign-in.",
     points: ["Routes", "Collections", "Orders"] },
-  { kind: "product", n: "05", tag: "Internal tool", title: "Niolla Desk", accent: "255,120,160",
+  { kind: "product", n: "05", tag: "Internal tool", title: "Niolla Desk", img: 9, accent: "255,120,160",
     meta: "Our own management workspace",
     desc: "Inquiries, proposals, projects, tasks, work logs, meetings and team performance together in one workspace.",
     points: ["Proposals", "Projects", "Work logs"] },
-  { kind: "product", n: "06", tag: "Travel", title: "Niolla Travels", accent: "90,200,255",
+  { kind: "product", n: "06", tag: "Travel", title: "Niolla Travels", img: 7, accent: "90,200,255",
     meta: "travels.niolla.tech",
     desc: "A CRM for travel agencies — bookings, customers and staff with secure sign-in for every user.",
     points: ["Bookings", "Customers", "Staff"] },
@@ -76,6 +76,14 @@ function ProductWormholeCard({ s, idx }: { s: Step; idx: number }) {
       boxShadow: `0 40px 110px rgba(0,0,0,.65), 0 0 90px rgba(${s.accent},.22), inset 0 1px 0 rgba(255,255,255,.1)`,
       overflow: "hidden", textAlign: "left",
     }}>
+      {s.img && (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img src={`/projects/${s.img}.jpg`} alt={`${s.title} screenshot`} style={{
+          width: "calc(100% + 2 * clamp(22px,3vw,38px))", margin: "calc(-1 * clamp(22px,3vw,38px)) calc(-1 * clamp(22px,3vw,38px)) 18px",
+          height: 150, objectFit: "cover", objectPosition: "50% 62%", display: "block", position: "relative",
+          maskImage: "linear-gradient(#000 70%, transparent)", WebkitMaskImage: "linear-gradient(#000 70%, transparent)", opacity: .9,
+        }} />
+      )}
       <div style={{ position: "absolute", top: -90, right: -70, width: 280, height: 280, borderRadius: "50%",
         background: `radial-gradient(circle, rgba(${s.accent},.38), transparent 65%)`, pointerEvents: "none" }} />
       <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
