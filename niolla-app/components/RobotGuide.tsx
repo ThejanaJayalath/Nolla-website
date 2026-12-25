@@ -1,221 +1,298 @@
 "use client";
 /**
- * RobotGuide — the NIOLLA robot rides the right edge of the page.
- *  • its height follows scroll progress (top of page → top, bottom → bottom)
- *  • it leans into the scroll direction and its legs/arms swing while you scroll
- *  • click / tap → it bursts into pieces + sparks, then rebuilds itself
+ * RobotGuide — the NIOLLA bot, drawn as a particle hologram so it belongs to the
+ * same world as the rest of the site (white dot-matrix, additive glow).
+ *
+ *  • docked  : rides the right edge, height follows scroll progress
+ *  • follow  : move the mouse (or tap on touch) and it WALKS over to stand beside
+ *              the pointer — arms/legs swing, body leans, eyes track you,
+ *              dust particles trail behind. After ~6 s of stillness it walks home.
+ *  • click   : every dot blasts outward, then springs back and rebuilds the bot.
  */
 import { useEffect, useRef, useState } from "react";
 
-type Part = { id: string; box: React.CSSProperties; z: number; kind: string };
+type Dot = { x: number; y: number; part: number; kind: number };
 
-const W = 72, H = 112;
+/* part ids: 0 head · 1 torso · 2 arm L · 3 arm R · 4 leg L · 5 leg R */
+const PIVOT: [number, number][] = [[48, 58], [48, 88], [12, 72], [84, 72], [36, 108], [60, 108]];
+const GW = 96, GH = 128;
 
-/* geometry in px inside a 72×112 stage */
-const PARTS: Part[] = [
-  { id: "ant-ball",  kind: "ball",  z: 6,  box: { left: 30, top: 0,   width: 11, height: 11, borderRadius: "50%" } },
-  { id: "ant-stick", kind: "metal", z: 4,  box: { left: 35, top: 9,   width: 2,  height: 8,  borderRadius: 2 } },
-  { id: "head",      kind: "head",  z: 10, box: { left: 12, top: 15,  width: 48, height: 36, borderRadius: 15 } },
-  { id: "ear-l",     kind: "metal", z: 2,  box: { left: 6,  top: 26,  width: 7,  height: 14, borderRadius: 4 } },
-  { id: "ear-r",     kind: "metal", z: 2,  box: { left: 59, top: 26,  width: 7,  height: 14, borderRadius: 4 } },
-  { id: "neck",      kind: "dark",  z: 3,  box: { left: 30, top: 50,  width: 12, height: 6,  borderRadius: 3 } },
-  { id: "torso",     kind: "torso", z: 8,  box: { left: 16, top: 54,  width: 40, height: 36, borderRadius: 13 } },
-  { id: "arm-l",     kind: "limb",  z: 14, box: { left: 5,  top: 58,  width: 10, height: 28, borderRadius: 6 } },
-  { id: "arm-r",     kind: "limb",  z: 14, box: { left: 57, top: 58,  width: 10, height: 28, borderRadius: 6 } },
-  { id: "leg-l",     kind: "limb",  z: -2, box: { left: 21, top: 88,  width: 13, height: 20, borderRadius: "5px 5px 8px 8px" } },
-  { id: "leg-r",     kind: "limb",  z: -2, box: { left: 38, top: 88,  width: 13, height: 20, borderRadius: "5px 5px 8px 8px" } },
-];
-
-const SILVER = "linear-gradient(150deg,#ffffff 0%,#cfd2d9 45%,#7b808c 100%)";
-const kindStyle = (k: string): React.CSSProperties => {
-  switch (k) {
-    case "head":  return { background: SILVER, boxShadow: "inset 0 -4px 8px rgba(0,0,0,.25), 0 0 18px rgba(255,255,255,.25)" };
-    case "torso": return { background: SILVER, boxShadow: "inset 0 -6px 10px rgba(0,0,0,.28), 0 0 18px rgba(255,255,255,.2)" };
-    case "limb":  return { background: "linear-gradient(160deg,#e8eaee,#8a8f9b 70%,#555a66)", boxShadow: "inset 0 -3px 6px rgba(0,0,0,.3)" };
-    case "dark":  return { background: "#2a2c33" };
-    case "ball":  return { background: "radial-gradient(circle at 35% 30%,#fff,#9fd8ff 55%,#3b8dff)", boxShadow: "0 0 14px 3px rgba(130,200,255,.9)" };
-    default:      return { background: "linear-gradient(160deg,#d8dbe1,#6d727e)" };
-  }
-};
+function buildDots(): Dot[] {
+  const dots: Dot[] = [];
+  const cv = document.createElement("canvas");
+  cv.width = GW; cv.height = GH;
+  const c = cv.getContext("2d", { willReadFrequently: true })!;
+  const rr = (x: number, y: number, w: number, h: number, r: number) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+  const sample = (part: number, kind: number, step = 3) => {
+    const d = c.getImageData(0, 0, GW, GH).data;
+    for (let y = 1; y < GH; y += step) for (let x = 1; x < GW; x += step)
+      if (d[(y * GW + x) * 4 + 3] > 128) dots.push({ x, y, part, kind });
+    c.clearRect(0, 0, GW, GH);
+  };
+  c.fillStyle = "#fff";
+  /* head — hollow visor so the eyes read as lights */
+  rr(18, 16, 60, 44, 16);
+  c.globalCompositeOperation = "destination-out"; rr(26, 27, 44, 22, 10); c.globalCompositeOperation = "source-over";
+  rr(11, 32, 8, 16, 4); rr(77, 32, 8, 16, 4); rr(47, 6, 2, 10, 1);
+  sample(0, 0);
+  c.beginPath(); c.arc(48, 5, 4.5, 0, 7); c.fill(); sample(0, 3, 2);          // antenna bulb
+  rr(31, 31, 10, 13, 5); rr(55, 31, 10, 13, 5); sample(0, 2, 2);              // eyes
+  /* torso + neck, chest core */
+  rr(20, 64, 56, 44, 16); rr(42, 60, 12, 6, 3);
+  c.globalCompositeOperation = "destination-out"; c.beginPath(); c.arc(48, 83, 10, 0, 7); c.fill(); c.globalCompositeOperation = "source-over";
+  sample(1, 0);
+  c.beginPath(); c.arc(48, 83, 7, 0, 7); c.fill(); sample(1, 3, 2);
+  /* limbs */
+  rr(6, 70, 13, 34, 7); sample(2, 0);
+  rr(77, 70, 13, 34, 7); sample(3, 0);
+  rr(27, 106, 17, 20, 6); sample(4, 0);
+  rr(52, 106, 17, 20, 6); sample(5, 0);
+  return dots;
+}
 
 export default function RobotGuide() {
-  const wrap  = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const [boom, setBoom] = useState(false);
-  const [say, setSay]   = useState<string | null>(null);
-  const fly = useRef<Record<string, string>>({});
-  const busy = useRef(false);
-  const walking = useRef(false);
+  const cvs = useRef<HTMLCanvasElement>(null);
+  const hit = useRef<HTMLButtonElement>(null);
+  const bubble = useRef<HTMLDivElement>(null);
+  const [say, setSay] = useState<string | null>(null);
+  const boomRef = useRef<() => void>(() => {});
 
-  /* follow scroll */
   useEffect(() => {
-    let y = 0, ty = 0, vel = 0, lastSY = window.scrollY, raf = 0, sway = 0;
-    const t0 = performance.now();
+    const canvas = cvs.current!, hitBtn = hit.current!, bub = bubble.current!;
+    const ctx = canvas.getContext("2d")!;
+    const dots = buildDots();
+    const N = dots.length;
+
+    let vw = window.innerWidth, vh = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const resize = () => {
+      vw = window.innerWidth; vh = window.innerHeight;
+      canvas.width = vw * dpr; canvas.height = vh * dpr;
+      canvas.style.width = vw + "px"; canvas.style.height = vh + "px";
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    /* pointer */
+    const ptr = { x: 0, y: 0, last: -1e9, has: false };
+    const setPtr = (e: PointerEvent) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.last = performance.now(); ptr.has = true; };
+    window.addEventListener("pointermove", setPtr, { passive: true });
+    window.addEventListener("pointerdown", setPtr, { passive: true });
+    const leave = () => { ptr.has = false; };
+    document.documentElement.addEventListener("mouseleave", leave);
+
+    /* robot state */
+    const bot = { x: vw - 70, y: 200, vx: 0, vy: 0, swing: 0, lean: 0, look: 0, lookY: 0, blink: 0, nextBlink: 2 };
+    /* dot physics */
+    const wx = new Float32Array(N), wy = new Float32Array(N), vxs = new Float32Array(N), vys = new Float32Array(N);
+    const mode = new Uint8Array(N);           // 0 attached · 1 flying · 2 reforming
+    const delay = new Float32Array(N);
+    let boomAge = -1, busy = false;
+    const dust: { x: number; y: number; vx: number; vy: number; life: number }[] = [];
+    let raf = 0, last = performance.now();
+    const t0 = last;
+
+    const ca = new Float32Array(6), sa = new Float32Array(6);
+
+    boomRef.current = () => {
+      if (busy) return;
+      busy = true; boomAge = 0;
+      const S = scaleNow();
+      for (let i = 0; i < N; i++) {
+        const d = dots[i];
+        const [x, y] = attached(i, S);
+        wx[i] = x; wy[i] = y;
+        const dx = x - bot.x, dy = y - bot.y, L = Math.hypot(dx, dy) || 1;
+        const sp = 220 + Math.random() * 640;
+        vxs[i] = (dx / L) * sp + (Math.random() - 0.5) * 160;
+        vys[i] = (dy / L) * sp - 120 - Math.random() * 160;
+        mode[i] = 1; delay[i] = Math.random() * 0.55;
+        void d;
+      }
+      setSay("BOOM! 💥");
+      setTimeout(() => setSay("Rebuilding…"), 1000);
+      setTimeout(() => setSay("I'm back 😎"), 2900);
+      setTimeout(() => setSay(null), 4800);
+    };
+
+    const scaleNow = () => (vw < 640 ? 0.8 : 1.15);
+    let anim = { arm: 0, leg: 0, bob: 0, headTilt: 0 };
+
+    /* attached position of dot i (screen px), using current pose */
+    const attached = (i: number, S: number): [number, number] => {
+      const d = dots[i];
+      let x = d.x, y = d.y;
+      const p = d.part;
+      let a = 0;
+      if (p === 0) a = anim.headTilt;
+      else if (p === 2) a = anim.arm;
+      else if (p === 3) a = -anim.arm;
+      else if (p === 4) a = anim.leg;
+      else if (p === 5) a = -anim.leg;
+      if (a !== 0) {
+        const c = Math.cos(a), s = Math.sin(a);
+        const dx = x - PIVOT[p][0], dy = y - PIVOT[p][1];
+        x = PIVOT[p][0] + dx * c - dy * s; y = PIVOT[p][1] + dx * s + dy * c;
+      }
+      if (d.kind === 2) {                                   // eyes: look + blink
+        x += bot.look * 3.2; y += bot.lookY * 2.4;
+        y = 37.5 + (y - 37.5) * (1 - bot.blink * 0.9);
+      }
+      y += p === 4 || p === 5 ? anim.bob * 0.3 : anim.bob;
+      x += (118 - y) * bot.lean * 0.012;                    // lean into the walk
+      return [bot.x + (x - 48) * S, bot.y + (y - 64) * S];
+    };
+
     const loop = (now: number) => {
-      const el = wrap.current, st = stage.current;
-      if (el && st) {
-        const vh = window.innerHeight;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const t = (now - t0) / 1000;
+      const S = scaleNow();
+
+      /* ── where should the bot be? ── */
+      const following = ptr.has && now - ptr.last < 6000 && !busy;
+      let tx: number, ty: number;
+      if (following) {
+        const side = ptr.x > 190 ? -1 : 1;
+        tx = ptr.x + side * 84 * S; ty = ptr.y - 30 * S;
+      } else {
         const doc = Math.max(1, document.documentElement.scrollHeight - vh);
         const p = Math.min(1, Math.max(0, window.scrollY / doc));
-        const top = 84, bottom = 130;                         // keep clear of navbar + WhatsApp button
-        const scale = window.innerWidth < 640 ? 0.72 : 0.95;
-        const hh = H * scale;
-        ty = top + p * (vh - top - bottom - hh);
-        y += (ty - y) * 0.09;
-        const sv = window.scrollY - lastSY; lastSY = window.scrollY;
-        vel += (sv - vel) * 0.2;
-        const moving = Math.abs(vel) > 0.6;
-        if (moving !== walking.current) { walking.current = moving; el.dataset.walk = moving ? "1" : "0"; }
-        sway = Math.sin((now - t0) / 900) * 12;
-        const lean = Math.max(-1, Math.min(1, vel * 0.05)) * -16;
-        el.style.transform = `translate3d(0, ${y}px, 0) scale(${scale})`;
-        st.style.transform = `rotateY(${sway}deg) rotateZ(${lean * 0.4}deg) rotateX(${lean}deg)`;
+        const top = 84 + 64 * S, bottom = 134 + 64 * S;
+        tx = vw - 14 - 50 * S; ty = top + p * Math.max(0, vh - top - bottom);
       }
+      tx = Math.min(vw - 52 * S, Math.max(52 * S, tx));
+      ty = Math.min(vh - 70 * S, Math.max(80 * S, ty));
+      const dx = tx - bot.x, dy = ty - bot.y, dist = Math.hypot(dx, dy);
+      const speed = busy ? 0 : Math.min(following ? 760 : 320, dist * 3.2);
+      const nvx = dist > 1 ? (dx / dist) * speed : 0, nvy = dist > 1 ? (dy / dist) * speed : 0;
+      bot.vx += (nvx - bot.vx) * Math.min(1, dt * 9); bot.vy += (nvy - bot.vy) * Math.min(1, dt * 9);
+      bot.x += bot.vx * dt; bot.y += bot.vy * dt;
+      const spd = Math.hypot(bot.vx, bot.vy);
+      const walking = spd > 28;
+
+      /* ── pose ── */
+      bot.swing += dt * (3 + spd * 0.026);
+      const amp = Math.min(1, spd / 170) * 0.75;
+      anim.arm = walking ? Math.sin(bot.swing) * amp : Math.sin(t * 1.6) * 0.07;
+      anim.leg = walking ? Math.sin(bot.swing + Math.PI) * amp * 0.8 : 0;
+      anim.bob = walking ? Math.abs(Math.sin(bot.swing)) * -4.5 : Math.sin(t * 2.2) * 1.6;
+      bot.lean += ((Math.max(-1, Math.min(1, bot.vx / 420))) - bot.lean) * Math.min(1, dt * 7);
+      const gx = ptr.has ? Math.max(-1, Math.min(1, (ptr.x - bot.x) / 300)) : Math.sin(t * 0.6) * 0.4;
+      const gy = ptr.has ? Math.max(-1, Math.min(1, (ptr.y - bot.y) / 300)) : 0;
+      bot.look += (gx - bot.look) * Math.min(1, dt * 8); bot.lookY += (gy - bot.lookY) * Math.min(1, dt * 8);
+      anim.headTilt = bot.look * 0.16 + bot.lean * 0.08;
+      bot.nextBlink -= dt; if (bot.nextBlink < 0) { bot.blink = 1; bot.nextBlink = 2 + Math.random() * 3; }
+      bot.blink = Math.max(0, bot.blink - dt * 7);
+
+      /* ── hit button + bubble follow the bot ── */
+      hitBtn.style.transform = `translate3d(${bot.x - 38 * S}px, ${bot.y - 66 * S}px, 0)`;
+      hitBtn.style.width = `${76 * S}px`; hitBtn.style.height = `${132 * S}px`;
+      const bubLeft = bot.x > vw / 2;
+      bub.style.transform = `translate3d(${bubLeft ? bot.x - 60 * S : bot.x + 60 * S}px, ${bot.y - 70 * S}px, 0) translateX(${bubLeft ? "-100%" : "0"})`;
+
+      /* ── dust trail ── */
+      if (walking && Math.random() < Math.min(1, spd / 300) * 0.9) {
+        dust.push({ x: bot.x + (Math.random() - 0.5) * 26 * S, y: bot.y + 60 * S, vx: -bot.vx * 0.05 + (Math.random() - 0.5) * 24, vy: -10 - Math.random() * 26, life: 1 });
+        if (dust.length > 90) dust.shift();
+      }
+
+      /* ── draw ── */
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, vw, vh);
+      ctx.globalCompositeOperation = "lighter";
+
+      for (let p = 0; p < 6; p++) { ca[p] = 1; sa[p] = 0; }
+      let allHome = true;
+      const r0 = 1.15 * S;
+
+      if (boomAge >= 0) boomAge += dt;
+
+      for (let i = 0; i < N; i++) {
+        const d = dots[i];
+        let x: number, y: number, alpha: number;
+        if (mode[i] === 0) {
+          [x, y] = attached(i, S);
+          const shade = 0.55 + 0.45 * (1 - d.y / GH);
+          const scan = 0.82 + 0.18 * Math.sin(d.y * 0.7 - t * 5);
+          alpha = shade * scan * (0.85 + 0.15 * Math.sin(t * 3 + i));
+        } else if (mode[i] === 1) {
+          allHome = false;
+          vxs[i] *= 1 - dt * 1.6; vys[i] = vys[i] * (1 - dt * 1.6) + 340 * dt;
+          wx[i] += vxs[i] * dt; wy[i] += vys[i] * dt;
+          x = wx[i]; y = wy[i];
+          alpha = Math.max(0.2, 1 - boomAge / 1.6);
+          if (boomAge > 1.2 + delay[i]) mode[i] = 2;
+        } else {
+          const [hx, hy] = attached(i, S);
+          const k = 70, c = 12;
+          vxs[i] += ((hx - wx[i]) * k - vxs[i] * c) * dt;
+          vys[i] += ((hy - wy[i]) * k - vys[i] * c) * dt;
+          wx[i] += vxs[i] * dt; wy[i] += vys[i] * dt;
+          x = wx[i]; y = wy[i];
+          alpha = 0.9;
+          if (Math.abs(hx - wx[i]) + Math.abs(hy - wy[i]) < 1.2 && Math.abs(vxs[i]) + Math.abs(vys[i]) < 25) mode[i] = 0;
+          else allHome = false;
+        }
+        let r = r0, col: string;
+        switch (d.kind) {
+          case 2: col = `rgba(190,230,255,${Math.min(1, alpha * 1.3)})`; r = r0 * 1.7; break;
+          case 3: col = `rgba(150,210,255,${Math.min(1, alpha * (0.8 + 0.4 * Math.sin(t * 4)))})`; r = r0 * 1.6; break;
+          default: col = `rgba(255,255,255,${alpha * 0.9})`;
+        }
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+      }
+
+      if (busy && boomAge > 1.2 && allHome) { busy = false; boomAge = -1; }
+
+      /* dust */
+      for (let i = dust.length - 1; i >= 0; i--) {
+        const q = dust[i];
+        q.life -= dt * 1.4; q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.life <= 0) { dust.splice(i, 1); continue; }
+        ctx.fillStyle = `rgba(200,225,255,${q.life * 0.7})`;
+        ctx.beginPath(); ctx.arc(q.x, q.y, 1.1 + q.life * 1.1, 0, 6.2832); ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    const hi = setTimeout(() => setSay("Hi! Click me 👆"), 3500);
-    const bye = setTimeout(() => setSay(s => (s === "Hi! Click me 👆" ? null : s)), 9000);
-    return () => { cancelAnimationFrame(raf); clearTimeout(hi); clearTimeout(bye); };
+
+    const hi = setTimeout(() => setSay("Hi! Move your mouse 👋"), 3500);
+    const bye = setTimeout(() => setSay(s => (s === "Hi! Move your mouse 👋" ? null : s)), 9500);
+    return () => {
+      cancelAnimationFrame(raf); clearTimeout(hi); clearTimeout(bye);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", setPtr);
+      window.removeEventListener("pointerdown", setPtr);
+      document.documentElement.removeEventListener("mouseleave", leave);
+    };
   }, []);
 
-  const explode = () => {
-    if (busy.current) return;
-    busy.current = true;
-    const f: Record<string, string> = {};
-    PARTS.forEach(p => {
-      const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 170;
-      f[p.id] = `translate3d(${Math.cos(a) * d}px, ${Math.sin(a) * d * 0.8 - 30}px, ${60 + Math.random() * 140}px) rotate(${(Math.random() - 0.5) * 720}deg) scale(${0.8 + Math.random() * 0.5})`;
-    });
-    fly.current = f;
-    setSay("BOOM! 💥");
-    setBoom(true);
-    setTimeout(() => setSay("Rebuilding…"), 900);
-    setTimeout(() => { setBoom(false); setSay(null); }, 2300);
-    setTimeout(() => { setSay("I'm back 😎"); busy.current = false; }, 3200);
-    setTimeout(() => setSay(null), 5200);
-  };
-
-  const sparks = Array.from({ length: 22 }, (_, i) => {
-    const a = (i / 22) * Math.PI * 2 + Math.random() * 0.4, d = 70 + Math.random() * 120;
-    return { dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: 2 + Math.random() * 4, dl: Math.random() * 0.12 };
-  });
-
   return (
-    <div
-      ref={wrap}
-      data-walk="0"
-      className="nrg"
-      style={{
-        position: "fixed", right: 10, top: 0, width: W, height: H, zIndex: 55,
-        transformOrigin: "100% 0", willChange: "transform", perspective: 520,
-        pointerEvents: "none",
-      }}
-    >
-      {/* speech bubble */}
-      {say && (
-        <div className="nrg-say" style={{
-          position: "absolute", right: W + 6, top: 14, whiteSpace: "nowrap",
-          background: "rgba(255,255,255,.96)", color: "#111", fontSize: 12, fontWeight: 700,
-          padding: "7px 12px", borderRadius: 14, boxShadow: "0 6px 24px rgba(0,0,0,.45)",
-          pointerEvents: "none",
-        }}>
-          {say}
-          <span style={{ position: "absolute", right: -5, top: 12, width: 10, height: 10, background: "inherit", transform: "rotate(45deg)" }} />
-        </div>
-      )}
-
-      {/* ground glow */}
-      <div style={{
-        position: "absolute", left: 8, right: 8, bottom: -10, height: 10, borderRadius: "50%",
-        background: "radial-gradient(ellipse, rgba(255,255,255,.35), transparent 70%)",
-        opacity: boom ? 0 : 1, transition: "opacity .3s", filter: "blur(2px)",
-      }} />
-
+    <>
+      <canvas ref={cvs} aria-hidden style={{ position: "fixed", left: 0, top: 0, zIndex: 55, pointerEvents: "none", filter: "drop-shadow(0 0 7px rgba(150,205,255,.55))" }} />
       <button
-        aria-label="NIOLLA robot — click me"
-        onClick={explode}
+        ref={hit}
+        aria-label="NIOLLA robot — click to blow it up"
+        onClick={() => boomRef.current()}
         style={{
-          all: "unset", position: "absolute", inset: 0, cursor: "pointer", pointerEvents: "auto",
+          position: "fixed", left: 0, top: 0, zIndex: 56, width: 88, height: 150, background: "transparent",
+          border: 0, padding: 0, cursor: "pointer", willChange: "transform",
+        }}
+      />
+      <div
+        ref={bubble}
+        style={{
+          position: "fixed", left: 0, top: 0, zIndex: 57, pointerEvents: "none", willChange: "transform",
+          opacity: say ? 1 : 0, transition: "opacity .25s",
         }}
       >
-        <div ref={stage} style={{ position: "absolute", inset: 0, transformStyle: "preserve-3d", transition: "transform .12s linear" }}>
-          <div className="nrg-float" style={{ position: "absolute", inset: 0, transformStyle: "preserve-3d" }}>
-            {PARTS.map(p => (
-              <div
-                key={p.id}
-                className={`nrg-p nrg-${p.id}`}
-                style={{
-                  position: "absolute", ...p.box, ...kindStyle(p.kind),
-                  transformStyle: "preserve-3d",
-                  transform: boom ? fly.current[p.id] : `translateZ(${p.z}px)`,
-                  opacity: boom ? 0.0 : 1,
-                  transition: boom
-                    ? "transform .9s cubic-bezier(.12,.8,.3,1), opacity .9s ease-in .35s"
-                    : "transform .85s cubic-bezier(.34,1.56,.64,1), opacity .35s ease-out",
-                  border: p.kind === "dark" ? undefined : "1px solid rgba(255,255,255,.45)",
-                }}
-              >
-                {p.id === "head" && (
-                  <div style={{
-                    position: "absolute", left: 6, top: 8, right: 6, height: 17, borderRadius: 9,
-                    background: "linear-gradient(180deg,#0b0d12,#1b2030)", boxShadow: "inset 0 0 8px rgba(120,190,255,.35)",
-                  }}>
-                    <i className="nrg-eye" style={{ left: 7 }} />
-                    <i className="nrg-eye" style={{ right: 7 }} />
-                  </div>
-                )}
-                {p.id === "head" && (
-                  <div style={{ position: "absolute", left: 17, right: 17, bottom: 5, height: 3, borderRadius: 2, background: "rgba(0,0,0,.28)" }} />
-                )}
-                {p.id === "torso" && (
-                  <>
-                    <div className="nrg-core" style={{
-                      position: "absolute", left: "50%", top: 9, width: 14, height: 14, marginLeft: -7, borderRadius: "50%",
-                      background: "radial-gradient(circle at 40% 35%,#fff,#9fd8ff 55%,#3b8dff)",
-                    }} />
-                    <div style={{ position: "absolute", left: 7, right: 7, bottom: 8, height: 4, borderRadius: 2, background: "rgba(0,0,0,.3)" }} />
-                  </>
-                )}
-                {(p.id === "leg-l" || p.id === "leg-r") && (
-                  <div style={{ position: "absolute", left: -3, right: -3, bottom: -3, height: 8, borderRadius: "4px 4px 7px 7px", background: "linear-gradient(160deg,#fff,#7b808c)" }} />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* sparks */}
-        {boom && sparks.map((s, i) => (
-          <span key={i} className="nrg-spark" style={{
-            position: "absolute", left: W / 2, top: H / 2, width: s.s, height: s.s, borderRadius: "50%",
-            background: i % 3 ? "#fff" : "#9fd8ff", boxShadow: "0 0 8px 2px rgba(160,215,255,.9)",
-            ["--dx" as string]: `${s.dx}px`, ["--dy" as string]: `${s.dy}px`, animationDelay: `${s.dl}s`,
-          }} />
-        ))}
-      </button>
-
-      <style>{`
-        .nrg-eye { position:absolute; top:4px; width:7px; height:9px; border-radius:4px;
-          background:#bfe6ff; box-shadow:0 0 8px 2px rgba(150,210,255,.95); animation: nrgBlink 4.2s infinite; }
-        .nrg-core { animation: nrgCore 2s ease-in-out infinite; box-shadow:0 0 14px 4px rgba(130,200,255,.8); }
-        .nrg-float { animation: nrgFloat 3.2s ease-in-out infinite; }
-        .nrg-spark { animation: nrgSpark .95s cubic-bezier(.1,.7,.3,1) forwards; }
-        .nrg-say { animation: nrgPop .35s cubic-bezier(.34,1.56,.64,1); }
-        .nrg-arm-l, .nrg-arm-r, .nrg-leg-l, .nrg-leg-r { transform-origin: 50% 8%; }
-        .nrg[data-walk="1"] .nrg-arm-l { animation: nrgSwingA .5s ease-in-out infinite; }
-        .nrg[data-walk="1"] .nrg-arm-r { animation: nrgSwingB .5s ease-in-out infinite; }
-        .nrg[data-walk="1"] .nrg-leg-l { animation: nrgSwingB .5s ease-in-out infinite; }
-        .nrg[data-walk="1"] .nrg-leg-r { animation: nrgSwingA .5s ease-in-out infinite; }
-        @keyframes nrgFloat { 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-5px) } }
-        @keyframes nrgBlink { 0%,92%,100%{ transform: scaleY(1) } 95%{ transform: scaleY(.1) } }
-        @keyframes nrgCore  { 0%,100%{ opacity:.8 } 50%{ opacity:1 } }
-        @keyframes nrgSwingA{ 0%,100%{ rotate: 24deg } 50%{ rotate: -24deg } }
-        @keyframes nrgSwingB{ 0%,100%{ rotate: -24deg } 50%{ rotate: 24deg } }
-        @keyframes nrgSpark { 0%{ transform: translate(-50%,-50%) scale(1); opacity:1 } 100%{ transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity:0 } }
-        @keyframes nrgPop   { from{ transform: scale(.6); opacity:0 } to{ transform: scale(1); opacity:1 } }
-        @media (prefers-reduced-motion: reduce) { .nrg-float,.nrg-eye,.nrg-core{ animation:none !important } }
-      `}</style>
-    </div>
+        <div style={{
+          background: "rgba(255,255,255,.95)", color: "#0b0b0b", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap",
+          padding: "7px 12px", borderRadius: 14, boxShadow: "0 6px 24px rgba(0,0,0,.45)",
+        }}>{say ?? ""}</div>
+      </div>
+    </>
   );
 }

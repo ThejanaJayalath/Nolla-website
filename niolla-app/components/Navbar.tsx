@@ -93,8 +93,10 @@ export default function Navbar() {
 
   /* Lock body scroll when mobile menu is open */
   useEffect(() => {
-    document.body.style.overflow = mobile ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    /* only touch the Y axis — the X axis is clipped inline in layout.tsx and
+       clearing the `overflow` shorthand would wipe that and break sticky */
+    document.body.style.overflowY = mobile ? "hidden" : "";
+    return () => { document.body.style.overflowY = ""; };
   }, [mobile]);
 
   const scrollTo = (id: string) => {

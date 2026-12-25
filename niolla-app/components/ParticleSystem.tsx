@@ -619,6 +619,66 @@ function DepthLayer({
   return <points geometry={geo} material={mat} />;
 }
 
+/* ── WarpStreams ─────────────────────────────────────────────────────────
+   A wormhole of particles that runs the whole length of the page: a hollow
+   cylinder of dots around the camera axis streaming toward the viewer. It
+   drifts gently at rest and rushes (with stretch-free depth) when you scroll;
+   scrolling up reverses the flow. Hidden while the dedicated #process tube is
+   in charge so the two tunnels never fight. */
+function WarpStreams({ count }: { count: number }) {
+  const { geo, mat, ang, rad, z0 } = useMemo(() => {
+    const pos = new Float32Array(count * 3);
+    const ang = new Float32Array(count), rad = new Float32Array(count), z0 = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      ang[i] = Math.random() * Math.PI * 2;
+      rad[i] = 4.6 + Math.pow(Math.random(), 1.7) * 9;
+      z0[i]  = -46 + Math.random() * 54;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({
+      color: new THREE.Color("#a9cfff"), size: 0.07, sizeAttenuation: true,
+      transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    return { geo: g, mat: m, ang, rad, z0 };
+  }, [count]);
+
+  const st = useRef({ lastY: 0, vel: 0, flow: 0, fade: 0 });
+
+  useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
+
+  useFrame(({ clock }, dt) => {
+    const s = st.current, t = clock.getElapsedTime();
+    const y = window.scrollY;
+    const v = (y - s.lastY) / Math.max(dt, 1 / 120); s.lastY = y;       // px / s
+    s.vel += (Math.max(-4000, Math.min(4000, v)) - s.vel) * Math.min(1, dt * 5);
+    /* flow speed in world units / s: gentle idle drift + scroll push */
+    const speed = 0.9 + Math.abs(s.vel) * 0.0042;
+    s.flow += (s.vel >= 0 ? 1 : -1) * speed * dt;
+
+    const tube = getPortfolioSpiralBlend();
+    const target = (1 - tube) * 0.5 + Math.min(0.35, Math.abs(s.vel) * 0.00012);
+    s.fade += (target - s.fade) * Math.min(1, dt * 3);
+    mat.opacity = s.fade;
+    mat.size = 0.06 + Math.min(0.06, Math.abs(s.vel) * 0.00002);
+
+    const pos = geo.attributes.position.array as Float32Array;
+    const L = 54;
+    const spin = t * 0.05 + y * 0.0004;
+    for (let i = 0; i < count; i++) {
+      let z = ((z0[i] + s.flow) % L + L) % L - 46;
+      const a = ang[i] + spin * (0.4 + rad[i] * 0.03);
+      const r = rad[i] * (1 + 0.04 * Math.sin(t * 0.4 + i));
+      pos[i * 3]     = Math.cos(a) * r;
+      pos[i * 3 + 1] = Math.sin(a) * r * 0.72;
+      pos[i * 3 + 2] = z;
+    }
+    geo.attributes.position.needsUpdate = true;
+  });
+
+  return <points geometry={geo} material={mat} frustumCulled={false} />;
+}
+
 /* ── main scene ──────────────────────────────────────────────────────── */
 function Scene() {
   const phaseRef       = useRef<Phase>("scatter");
@@ -1142,6 +1202,7 @@ function Scene() {
   return (
     <>
       <PortalEntrance />
+      <WarpStreams count={typeof window !== "undefined" && window.innerWidth < 768 ? 700 : 1500} />
       <points geometry={geometry} material={material} />
     </>
   );
