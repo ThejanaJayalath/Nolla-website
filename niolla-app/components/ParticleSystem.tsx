@@ -334,7 +334,7 @@ const vert = /* glsl */`
     float depth = -mv.z;
 
     float boost     = 1.0 + uScrollSpeed * 0.45;
-    float baseSize  = 1.5 + vBrightness * 0.8;
+    float baseSize  = mix(1.2 + vBrightness * 0.7, 2.3 + vBrightness * 1.0, uTubeBlend);
 
     /* In scatter mode, depth-divide makes near particles huge (messy blobs).
        Cap the depth divisor so no particle exceeds ~3.5 px in scatter mode.
@@ -349,7 +349,7 @@ const vert = /* glsl */`
 
     gl_PointSize = baseSize * boost * depthDiv * dimShrink * uSizeK * mix(1.0, mix(1.3, 1.9, uTubeBlend), uLight);
     /* Hard cap — never exceed 5 px so no particle becomes a beach ball */
-    gl_PointSize = clamp(gl_PointSize, 0.9, 3.4);
+    gl_PointSize = clamp(gl_PointSize, 0.8, mix(2.7, 4.2, uTubeBlend));
     gl_Position  = projectionMatrix * mv;
   }
 `;
@@ -809,7 +809,7 @@ function Scene() {
     fragmentShader: frag,
     uniforms: {
       uScrollSpeed: { value: 0.0 },
-      uSizeK:       { value: typeof window !== "undefined" && window.innerWidth < 640 ? 0.6 : 0.85 },
+      uSizeK:       { value: typeof window !== "undefined" && window.innerWidth < 640 ? 0.55 : 0.78 },
       uTubeBlend:   { value: 0.0 },
       uLight:       { value: 0.0 },
     },
@@ -924,13 +924,15 @@ function Scene() {
     };
 
     window.addEventListener("mousemove", onMouse);
-    window.addEventListener("scroll",    onScroll, { passive: true });
+    let scrollPending = false;
+    const onScrollRaf = () => { if (scrollPending) return; scrollPending = true; requestAnimationFrame(() => { scrollPending = false; onScroll(); }); };
+    window.addEventListener("scroll",    onScrollRaf, { passive: true });
     onScroll();
 
     return () => {
       unsub();
       window.removeEventListener("mousemove", onMouse);
-      window.removeEventListener("scroll",    onScroll);
+      window.removeEventListener("scroll",    onScrollRaf);
     };
   }, []);
 
@@ -941,6 +943,7 @@ function Scene() {
     /* frame-rate independent easing: F = how many 60fps frames this step covers */
     const F = Math.min(6, Math.max(1, (t - Q.last) * 60)); Q.last = t;
     const ez = (r: number) => 1 - Math.pow(1 - r, F);
+    const NS = Math.min(4, Math.max(1, Math.round(F)));
     const phase = phaseRef.current;
 
     /* 3-D parallax: camera drifts with the pointer on desktop and sways on its
@@ -1259,6 +1262,16 @@ function Scene() {
         posArr[i3]  +=velocity[i3];
         posArr[i3+1]+=velocity[i3+1];
         posArr[i3+2]+=velocity[i3+2];
+
+        /* low frame-rate: run the extra spring/damping sub-steps so particles keep
+           pace with their targets instead of crawling behind ("stuck") */
+        for (let k = 1; k < NS; k++) {
+          velocity[i3]   -= SPRING_K * (posArr[i3]   - targetX);
+          velocity[i3+1] -= SPRING_K * (posArr[i3+1] - targetY);
+          if (!inTube) velocity[i3+2] -= SPRING_K * (posArr[i3+2] - targetZ);
+          velocity[i3]*=DAMPING; velocity[i3+1]*=DAMPING; velocity[i3+2]*=DAMPING;
+          posArr[i3]+=velocity[i3]; posArr[i3+1]+=velocity[i3+1]; posArr[i3+2]+=velocity[i3+2];
+        }
 
         /* direct Z placement in tube to avoid spring-fight with wrap */
         if (inTube) { posArr[i3+2]=targetZ; velocity[i3+2]=0; }
