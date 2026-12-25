@@ -195,10 +195,16 @@ function logoLayout(aspect: number) {
   return { s, ox: LOGO_X * s, oy: 0 };
 }
 
+/* normalised pointer (−1…1) for the formation parallax */
+const PTR_N = { x: 0, y: 0 };
+if (typeof window !== "undefined") {
+  window.addEventListener("pointermove", e => { PTR_N.x = (e.clientX / window.innerWidth) * 2 - 1; PTR_N.y = (e.clientY / window.innerHeight) * 2 - 1; }, { passive: true });
+}
+
 /* ── section formations ───────────────────────────────────────────────────
    After the globe, the same 4 000 particles morph into a new 3-D shape for
    every section, so the whole page reads as ONE continuous particle film.   */
-type FormId = "wave" | "torus" | "helix" | "lattice" | "logo" | "burst" | "rings" | "dna" | "galaxy" | "sphere";
+type FormId = "wave" | "torus" | "helix" | "lattice" | "logo" | "burst" | "rings" | "dna" | "galaxy" | "sphere" | "milky";
 const _f = { x: 0, y: 0, z: 0 };
 function formTarget(id: FormId, i: number, t: number, w: number) {
   switch (id) {
@@ -276,6 +282,20 @@ function formTarget(id: FormId, i: number, t: number, w: number) {
       const x = Math.cos(lat) * Math.cos(lon) * R, y = Math.sin(lat) * R, z = Math.cos(lat) * Math.sin(lon) * R;
       const tl = 0.4, ct = Math.cos(tl), st = Math.sin(tl);
       _f.x = x; _f.y = y * ct - z * st; _f.z = y * st + z * ct; break;
+    }
+    case "milky": {                                   // Milky Way (Kshirapathaya / Mandakini): a luminous band with a dense bulge
+      const u = ((i * 0.61803398875) % 1) * 2 - 1;     // along the band
+      const ww = Math.max(0.75, Math.min(1.3, w));
+      const x = u * 14.5 * ww;
+      const env = 0.35 + 1.9 * Math.exp(-(x * x) / (22 * ww));
+      const g = (((i * 0.7548776662) % 1) + ((i * 0.5698402909) % 1) + ((i * 0.3247179572) % 1)) / 3 - 0.5;   // ~gaussian
+      const g2 = (((i * 0.4142135623) % 1) + ((i * 0.2360679775) % 1)) / 2 - 0.5;
+      let y = g * 2.6 * env + 0.55 * Math.sin(x * 0.45 + t * 0.12) + 0.28 * Math.sin(x * 1.3 - t * 0.2);
+      /* dust lane splits the band */
+      y += Math.abs(g) < 0.045 ? (g > 0 ? 0.35 : -0.35) : 0;
+      const z = g2 * 3.2 * env - 1.5;
+      const a = -0.34 + Math.sin(t * 0.05) * 0.04, ca = Math.cos(a), sa = Math.sin(a);
+      _f.x = x * ca - y * sa + Math.sin(t * 0.08) * 0.4; _f.y = x * sa + y * ca; _f.z = z; break;
     }
     default: _f.x = 0; _f.y = 0; _f.z = 0;
   }
@@ -858,7 +878,7 @@ function Scene() {
           if (r.top < vh * 0.55 && r.bottom > vh * 0.45) { formId.current = f; break; }
         }
         const ft = document.querySelector("footer");
-        if (ft && ft.getBoundingClientRect().top < vh * 0.5) formId.current = "logo";
+        if (ft && ft.getBoundingClientRect().top < vh * 0.7) formId.current = "milky";
       }
 
       /* stats */
@@ -1005,6 +1025,13 @@ function Scene() {
       const statsBase = G ? G.pos : null;
       fbRef.current += (fbTarget.current - fbRef.current) * 0.05;
       const fb = fbRef.current;
+      /* gentle pointer parallax → real depth on the formations */
+      {
+        const pk = fb * (1 - spe3);
+        camera.position.x += (PTR_N.x * 0.9 * pk - camera.position.x) * 0.04;
+        camera.position.y += (-PTR_N.y * 0.55 * pk - camera.position.y) * 0.04;
+        camera.lookAt(0, 0, 0);
+      }
       const gY = globeState.current.y;
       const gS = globeState.current.ready ? globeState.current.s : Math.min(1, Math.max(0.3, HALF_H * (size.width / size.height) * 0.8 / SPHERE_R));
       const fLive = formLive.current;
@@ -1248,7 +1275,7 @@ function Scene() {
           starB = 0.05;
         }
         if (fb > 0.002) {
-          const formB = fId === "logo" ? 0.62 : (fId === "rings" || fId === "dna" || fId === "sphere" || fId === "galaxy" || fId === "burst") ? 0.5 + Math.abs(Math.sin(t * 0.8 + phases[i3])) * 0.2 : fId === "wave" ? 0.5 + Math.abs(Math.sin(t * 0.7 + phases[i3])) * 0.35 : 0.2 + Math.abs(Math.sin(t * 0.5 + phases[i3])) * 0.2;
+          const formB = fId === "logo" ? 0.62 : (fId === "milky" || fId === "rings" || fId === "dna" || fId === "sphere" || fId === "galaxy" || fId === "burst") ? 0.5 + Math.abs(Math.sin(t * 0.8 + phases[i3])) * 0.2 : fId === "wave" ? 0.5 + Math.abs(Math.sin(t * 0.7 + phases[i3])) * 0.35 : 0.2 + Math.abs(Math.sin(t * 0.5 + phases[i3])) * 0.2;
           starB = starB * (1 - fb) + formB * fb;
         }
 
