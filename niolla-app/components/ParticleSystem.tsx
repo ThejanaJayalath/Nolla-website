@@ -13,6 +13,7 @@
  */
 import { useRef, useMemo, useEffect } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { particlePhase } from "@/lib/particlePhase";
 import { generateGlobe, type Globe } from "@/lib/globeData";
@@ -28,6 +29,8 @@ import {
 
 /* ── config ──────────────────────────────────────────────────────────── */
 const LITE         = typeof window !== "undefined" && (window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches);
+/* adaptive quality: flipped on by PerformanceMonitor when the device cannot hold ~50fps */
+const Q = { slow: false, n: 0 };
 const COUNT        = LITE ? 2_000 : 4_000;
 const LOGO_X       = 3.0;
 const LOGO_SCALE   = 2.5;
@@ -933,6 +936,7 @@ function Scene() {
 
   /* ── render loop ─────────────────────────────────────────────────── */
   useFrame(({ clock, size, camera }) => {
+    if (Q.slow && (Q.n++ & 1)) return;          /* slow device → simulate every other frame */
     const t     = clock.getElapsedTime();
     const phase = phaseRef.current;
 
@@ -1320,7 +1324,9 @@ export default function ParticleSystem() {
         camera={{ position:[0,0,8], fov:62 }}
         gl={{ alpha:true, antialias:!LITE, powerPreference:"high-performance" }}
       >
-        <Scene />
+        <PerformanceMonitor flipflops={2} onDecline={() => { Q.slow = true; }} onIncline={() => { Q.slow = false; }}>
+          <Scene />
+        </PerformanceMonitor>
       </Canvas>
 
       {/* Cinematic vignette — darkens corners during tunnel, framing the wormhole.
