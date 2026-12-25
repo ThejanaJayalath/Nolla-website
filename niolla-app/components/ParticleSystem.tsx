@@ -258,6 +258,8 @@ const vert = /* glsl */`
   varying   float vBrightness;
   uniform   float uScrollSpeed;
   uniform   float uTubeBlend;   /* 0 = scatter mode, 1 = tunnel fully active */
+  uniform   float uLight;
+  uniform   float uSizeK;       /* <1 on phones so the logo/globe dots stay crisp */
 
   void main() {
     vBrightness = aBrightness;
@@ -278,7 +280,7 @@ const vert = /* glsl */`
     /* Shrink dim particles when tunnel is active → starfield, not blobs */
     float dimShrink = mix(1.0, max(0.18, vBrightness * 2.2), uTubeBlend);
 
-    gl_PointSize = baseSize * boost * depthDiv * dimShrink;
+    gl_PointSize = baseSize * boost * depthDiv * dimShrink * uSizeK * mix(1.0, mix(1.3, 1.9, uTubeBlend), uLight);
     /* Hard cap — never exceed 5 px so no particle becomes a beach ball */
     gl_PointSize = min(gl_PointSize, 5.0);
     gl_Position  = projectionMatrix * mv;
@@ -288,6 +290,7 @@ const vert = /* glsl */`
 const frag = /* glsl */`
   varying float vBrightness;
   uniform float uTubeBlend;
+  uniform float uLight;        /* 1 in light theme: dark-indigo ink, normal blending */
 
   void main() {
     vec2  c = gl_PointCoord - 0.5;
@@ -301,7 +304,11 @@ const frag = /* glsl */`
     float visFade = mix(1.0, smoothstep(0.0, 0.13, vBrightness), uTubeBlend);
     alpha *= visFade;
 
-    vec3 col = vec3(1.0);
+    /* light theme colour is pre-inverted (the page filter flips it to #3d4b78) */
+    vec3 col = mix(vec3(1.0), vec3(0.649, 0.704, 0.880), uLight);
+    /* light theme: fade dim particles harder so the shapes (globe land, logo) pop */
+    alpha *= mix(1.0, 0.25 + 0.75 * smoothstep(0.02, 0.45, vBrightness), uLight * (1.0 - uTubeBlend));
+    alpha = min(alpha, 1.0);
 
     gl_FragColor = vec4(col, alpha);
   }
@@ -735,12 +742,29 @@ function Scene() {
     fragmentShader: frag,
     uniforms: {
       uScrollSpeed: { value: 0.0 },
+      uSizeK:       { value: typeof window !== "undefined" && window.innerWidth < 640 ? 0.62 : 1.0 },
       uTubeBlend:   { value: 0.0 },
+      uLight:       { value: 0.0 },
     },
     transparent: true,
     depthWrite:  false,
     blending:    THREE.AdditiveBlending,
   }), []);
+
+  /* light theme → real dark ink with normal blending (additive white inverts into mush) */
+  useEffect(() => {
+    const root = document.documentElement;
+    const apply = () => {
+      const light = root.dataset.theme === "light";
+      material.uniforms.uLight.value = light ? 1 : 0;
+      material.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
+      material.needsUpdate = true;
+    };
+    apply();
+    const mo = new MutationObserver(apply);
+    mo.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, [material]);
 
   useEffect(() => {
     sampleLogo("/logo-niolla.png", COUNT).then(pos => { logoBaseRef.current = pos; });
@@ -811,7 +835,7 @@ function Scene() {
       /* wormhole tunnel — synced to the wormhole section (now #process) */
       const portEl = document.getElementById("process");
       /* phones get their own dedicated tunnel inside the Process section */
-      if (portEl && window.innerWidth < 0) {  /* global tube retired — #process owns a dedicated particle wormhole */
+      if (portEl) {
         const rect  = portEl.getBoundingClientRect();
         const raw3  = (window.innerHeight * 0.78 - rect.top) / (window.innerHeight * 0.52);
         const blend = Math.min(Math.max(raw3, 0), 1);
@@ -1059,8 +1083,10 @@ function Scene() {
             /* Final position: angle computed directly, includes slow rotation */
             const baseAngle = (inRing / TUBE_PER_RING) * Math.PI * 2 + ring * 0.13;
             const finalAng  = baseAngle + t * 0.012 * spe3;
-            const tubeX     = dynR * Math.cos(finalAng) + pathXOff;
-            const tubeY     = dynR * Math.sin(finalAng) + pathYOff;
+            /* portrait screens: narrow the whole wormhole so it fits the width */
+            const pk        = Math.min(1, Math.max(0.3, aspect * 1.05));
+            const tubeX     = (dynR * Math.cos(finalAng) + pathXOff) * pk;
+            const tubeY     = (dynR * Math.sin(finalAng) + pathYOff) * (aspect < 1 ? Math.max(pk, 0.6) : 1);
 
             tx = statsX + (tubeX - statsX) * spe3;
             ty = statsY + (tubeY - statsY) * spe3;
@@ -1168,7 +1194,7 @@ function Scene() {
             const nZ     = Math.max(-1, Math.min(1, sphereNZ / SPHERE_R));
             const depthB = 0.2 + 0.8 * (nZ * 0.5 + 0.5);
             const pulse  = 0.88 + Math.sin(t * 1.55 + i * 0.07) * 0.12;
-            starB = depthB * pulse * (k === 0 ? 1.0 : 0.26);
+            starB = depthB * pulse * (k === 0 ? 1.15 : 0.07);
             if (G.home[i] > 0) starB = 1.0;                       /* Sri Lanka beacon */
           } else if (k === 2) {
             starB = 0.42 + 0.3 * Math.sin(t * 2.0 + i * 0.05);    /* orbit ring */
@@ -1211,7 +1237,7 @@ function Scene() {
 /* ── export ──────────────────────────────────────────────────────────── */
 export default function ParticleSystem() {
   return (
-    <div style={{ position:"fixed", inset:0, zIndex:0, pointerEvents:"none" }}>
+    <div className="particle-layer" style={{ position:"fixed", inset:0, zIndex:0, pointerEvents:"none" }}>
       <Canvas
         style={{ width:"100%", height:"100%" }}
         dpr={[1, 1.5]}
