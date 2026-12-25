@@ -126,7 +126,7 @@ html.theme-anim, html.theme-anim *{ transition: background-color .6s, color .6s,
 
 /* light theme — soft gray particles + airy gradient-mesh background.
    (Colours below are written "pre-inversion": dark values come out light.) */
-html[data-theme="light"] .particle-layer canvas{ opacity:.5; }
+html[data-theme="light"] .particle-layer canvas{ opacity:.85; }
 html[data-theme="light"] body{
   background:
     radial-gradient(1000px 650px at 10% -5%,  rgba(70,110,255,.40), transparent 62%),
@@ -136,7 +136,15 @@ html[data-theme="light"] body{
   background-attachment: fixed;
 }
 html[data-theme="light"] body::before{ background-image: radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px); }
-/* light theme — stronger secondary text (values are pre-inversion) */
-html[data-theme="light"]{ --t2:#e2e2e2; --t3:#bdbdbd; }
-html[data-theme="light"] main p, html[data-theme="light"] footer p{ color:rgba(255,255,255,.80) !important; }
-html[data-theme="light"] main li{ color:rgba(255,255,255,.85); }
+/* light theme — designed tokens (values are pre-inversion; they render as:
+   text #0f172a / #334155 / #586274 · accent indigo #4f46e5 · cards white) */
+html[data-theme="light"]{ --t1:#e1e9fc; --t2:#b3c1d5; --t3:#959fb1; --accent:#a79eff; --accent2:#959fb1; }
+html[data-theme="light"] main p, html[data-theme="light"] footer p{ color:var(--t2) !important; }
+html[data-theme="light"] main li{ color:var(--t2); }
+/* inline `filter` on photos (e.g. grayscale) would out-rank the rule above and leave them negative */
+html[data-theme="light"] img{ filter:invert(1) hue-rotate(180deg) !important; }
+/* soft lifted shadows instead of dark glows */
+html[data-theme="light"] .tcard, html[data-theme="light"] .pcard{
+  box-shadow: 0 24px 60px rgba(222,230,250,.55), 0 2px 0 rgba(255,255,255,.12) inset !important; }
+html[data-theme="light"] .tcard:hover, html[data-theme="light"] .pcard:hover{
+  box-shadow: 0 34px 80px rgba(222,230,250,.75), 0 0 0 1px rgba(var(--a),.35) !important; }

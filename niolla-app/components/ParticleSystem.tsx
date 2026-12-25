@@ -258,6 +258,7 @@ const vert = /* glsl */`
   varying   float vBrightness;
   uniform   float uScrollSpeed;
   uniform   float uTubeBlend;   /* 0 = scatter mode, 1 = tunnel fully active */
+  uniform   float uLight;
   uniform   float uSizeK;       /* <1 on phones so the logo/globe dots stay crisp */
 
   void main() {
@@ -279,7 +280,7 @@ const vert = /* glsl */`
     /* Shrink dim particles when tunnel is active → starfield, not blobs */
     float dimShrink = mix(1.0, max(0.18, vBrightness * 2.2), uTubeBlend);
 
-    gl_PointSize = baseSize * boost * depthDiv * dimShrink * uSizeK;
+    gl_PointSize = baseSize * boost * depthDiv * dimShrink * uSizeK * mix(1.0, mix(1.3, 1.9, uTubeBlend), uLight);
     /* Hard cap — never exceed 5 px so no particle becomes a beach ball */
     gl_PointSize = min(gl_PointSize, 5.0);
     gl_Position  = projectionMatrix * mv;
@@ -289,6 +290,7 @@ const vert = /* glsl */`
 const frag = /* glsl */`
   varying float vBrightness;
   uniform float uTubeBlend;
+  uniform float uLight;        /* 1 in light theme: dark-indigo ink, normal blending */
 
   void main() {
     vec2  c = gl_PointCoord - 0.5;
@@ -302,7 +304,11 @@ const frag = /* glsl */`
     float visFade = mix(1.0, smoothstep(0.0, 0.13, vBrightness), uTubeBlend);
     alpha *= visFade;
 
-    vec3 col = vec3(1.0);
+    /* light theme colour is pre-inverted (the page filter flips it to #3d4b78) */
+    vec3 col = mix(vec3(1.0), vec3(0.649, 0.704, 0.880), uLight);
+    /* light theme: fade dim particles harder so the shapes (globe land, logo) pop */
+    alpha *= mix(1.0, 0.25 + 0.75 * smoothstep(0.02, 0.45, vBrightness), uLight * (1.0 - uTubeBlend));
+    alpha = min(alpha, 1.0);
 
     gl_FragColor = vec4(col, alpha);
   }
@@ -738,11 +744,27 @@ function Scene() {
       uScrollSpeed: { value: 0.0 },
       uSizeK:       { value: typeof window !== "undefined" && window.innerWidth < 640 ? 0.62 : 1.0 },
       uTubeBlend:   { value: 0.0 },
+      uLight:       { value: 0.0 },
     },
     transparent: true,
     depthWrite:  false,
     blending:    THREE.AdditiveBlending,
   }), []);
+
+  /* light theme → real dark ink with normal blending (additive white inverts into mush) */
+  useEffect(() => {
+    const root = document.documentElement;
+    const apply = () => {
+      const light = root.dataset.theme === "light";
+      material.uniforms.uLight.value = light ? 1 : 0;
+      material.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
+      material.needsUpdate = true;
+    };
+    apply();
+    const mo = new MutationObserver(apply);
+    mo.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, [material]);
 
   useEffect(() => {
     sampleLogo("/logo-niolla.png", COUNT).then(pos => { logoBaseRef.current = pos; });
