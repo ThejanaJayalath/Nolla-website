@@ -186,3 +186,11 @@ html[data-theme="light"] .g3d{ box-shadow:0 22px 60px rgba(222,230,250,.6), 0 2p
 @media (max-width:768px), (pointer:coarse){
   main [style*="backdrop-filter"], main [style*="backdropFilter"]{ backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 }
+
+/* Touch devices: flatten Tilt stages (no perspective / preserve-3d) so taps hit the right element and scrolling stays cheap */
+@media (hover:none), (pointer:coarse), (max-width:900px){
+  [data-tilt-stage]{ perspective:none !important; }
+  [data-tilt-card]{ transform:none !important; transform-style:flat !important; will-change:auto !important; transition:none !important; }
+  .g3d, .g3d h3, .g3d p, .g3d .g-tag{ transform:none !important; transform-style:flat !important; }
+  .mdm-aura{ pointer-events:none; }
+}

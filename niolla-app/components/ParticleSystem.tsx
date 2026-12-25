@@ -30,7 +30,7 @@ import {
 /* ── config ──────────────────────────────────────────────────────────── */
 const LITE         = typeof window !== "undefined" && (window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches);
 /* adaptive quality: flipped on by PerformanceMonitor when the device cannot hold ~50fps */
-const Q = { slow: false, n: 0, last: 0 };
+const Q = { slow: false, n: 0, last: 0, par: 0 };
 const COUNT        = LITE ? 2_000 : 3_000;
 const LOGO_X       = 3.0;
 const LOGO_SCALE   = 2.5;
@@ -334,7 +334,7 @@ const vert = /* glsl */`
     float depth = -mv.z;
 
     float boost     = 1.0 + uScrollSpeed * 0.45;
-    float baseSize  = 1.5 + vBrightness * 0.8;
+    float baseSize  = mix(1.2 + vBrightness * 0.7, 2.9 + vBrightness * 1.1, uTubeBlend);
 
     /* In scatter mode, depth-divide makes near particles huge (messy blobs).
        Cap the depth divisor so no particle exceeds ~3.5 px in scatter mode.
@@ -349,7 +349,7 @@ const vert = /* glsl */`
 
     gl_PointSize = baseSize * boost * depthDiv * dimShrink * uSizeK * mix(1.0, mix(1.3, 1.9, uTubeBlend), uLight);
     /* Hard cap — never exceed 5 px so no particle becomes a beach ball */
-    gl_PointSize = clamp(gl_PointSize, 0.9, 3.4);
+    gl_PointSize = clamp(gl_PointSize, 0.8, mix(2.7, 5.0, uTubeBlend));
     gl_Position  = projectionMatrix * mv;
   }
 `;
@@ -809,7 +809,7 @@ function Scene() {
     fragmentShader: frag,
     uniforms: {
       uScrollSpeed: { value: 0.0 },
-      uSizeK:       { value: typeof window !== "undefined" && window.innerWidth < 640 ? 0.6 : 0.85 },
+      uSizeK:       { value: typeof window !== "undefined" && window.innerWidth < 640 ? 0.95 : 0.78 },
       uTubeBlend:   { value: 0.0 },
       uLight:       { value: 0.0 },
     },
@@ -924,23 +924,25 @@ function Scene() {
     };
 
     window.addEventListener("mousemove", onMouse);
-    window.addEventListener("scroll",    onScroll, { passive: true });
+    let scrollPending = false;
+    const onScrollRaf = () => { if (scrollPending) return; scrollPending = true; requestAnimationFrame(() => { scrollPending = false; onScroll(); }); };
+    window.addEventListener("scroll",    onScrollRaf, { passive: true });
     onScroll();
 
     return () => {
       unsub();
       window.removeEventListener("mousemove", onMouse);
-      window.removeEventListener("scroll",    onScroll);
+      window.removeEventListener("scroll",    onScrollRaf);
     };
   }, []);
 
   /* ── render loop ─────────────────────────────────────────────────── */
   useFrame(({ clock, size, camera }) => {
-    if (Q.slow && (Q.n++ & 1)) return;          /* slow device → simulate every other frame */
     const t     = clock.getElapsedTime();
     /* frame-rate independent easing: F = how many 60fps frames this step covers */
     const F = Math.min(6, Math.max(1, (t - Q.last) * 60)); Q.last = t;
     const ez = (r: number) => 1 - Math.pow(1 - r, F);
+    const NS = Math.min(3, Math.max(1, Math.round(F * 2)));   /* each particle is stepped every 2nd frame */
     const phase = phaseRef.current;
 
     /* 3-D parallax: camera drifts with the pointer on desktop and sways on its
@@ -1072,7 +1074,10 @@ function Scene() {
       const cosT    =  Math.cos(tiltAng);
       const sinT    =  Math.sin(tiltAng);
 
+      Q.par ^= 1;
       for (let i = 0; i < COUNT; i++) {
+        /* interleaved update: half of the particles are simulated each frame (halves CPU cost) */
+        if ((i & 1) !== Q.par) continue;
         const i3 = i * 3;
         let sphereNZ = 0;   /* rotated Z of sphere position — used for depth brightness */
         const lx=(logoBase[i3]-LOGO_X)*LL.s+LL.ox, ly=logoBase[i3+1]*LL.s+LL.oy, lz=logoBase[i3+2];
@@ -1112,7 +1117,7 @@ function Scene() {
               const yaw = Math.sin(t * 0.55) * 0.5, cy2 = Math.cos(yaw), sy2 = Math.sin(yaw), br = 1 + 0.035 * Math.sin(t * 1.6);
               _f.x = (lx * cy2 + lz * sy2) * br; _f.y = (logoBase[i3+1] * LF.s + LF.oy) * br; _f.z = -lx * sy2 + lz * cy2;
             } else formTarget(fId, i, t, wsc);
-            const rate = Math.min(1, (0.025 + ((i * 0.37) % 1) * 0.05) * F);
+            const rate = Math.min(1, (0.025 + ((i * 0.37) % 1) * 0.05) * F * 2);
             fLive[i3]   += (_f.x - fLive[i3])   * rate;
             fLive[i3+1] += (_f.y - fLive[i3+1]) * rate;
             fLive[i3+2] += (_f.z - fLive[i3+2]) * rate;
@@ -1260,6 +1265,16 @@ function Scene() {
         posArr[i3+1]+=velocity[i3+1];
         posArr[i3+2]+=velocity[i3+2];
 
+        /* low frame-rate: run the extra spring/damping sub-steps so particles keep
+           pace with their targets instead of crawling behind ("stuck") */
+        for (let k = 1; k < NS; k++) {
+          velocity[i3]   -= SPRING_K * (posArr[i3]   - targetX);
+          velocity[i3+1] -= SPRING_K * (posArr[i3+1] - targetY);
+          if (!inTube) velocity[i3+2] -= SPRING_K * (posArr[i3+2] - targetZ);
+          velocity[i3]*=DAMPING; velocity[i3+1]*=DAMPING; velocity[i3+2]*=DAMPING;
+          posArr[i3]+=velocity[i3]; posArr[i3+1]+=velocity[i3+1]; posArr[i3+2]+=velocity[i3+2];
+        }
+
         /* direct Z placement in tube to avoid spring-fight with wrap */
         if (inTube) { posArr[i3+2]=targetZ; velocity[i3+2]=0; }
 
@@ -1312,7 +1327,7 @@ function Scene() {
     <>
       <PortalEntrance />
       <WarpStreams count={typeof window !== "undefined" && window.innerWidth < 768 ? 350 : 900} />
-      <points geometry={geometry} material={material} />
+      <points geometry={geometry} material={material} frustumCulled={false} />
     </>
   );
 }
