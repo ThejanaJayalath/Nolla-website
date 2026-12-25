@@ -875,7 +875,7 @@ function Scene() {
           fbTarget.current = cy < vh / 2 ? 1 - focus : 0;   // once the globe has scrolled past → formations
         }
         /* which section owns the viewport centre decides the formation */
-        const map: [string, FormId][] = [["industries","burst"],["portfolio","rings"],["launches","wave"],["builtlast","dna"],["testimonials","torus"],["about","logo"],["tech","galaxy"],["contact","sphere"]];
+        const map: [string, FormId][] = [["industries","burst"],["demos","lattice"],["portfolio","rings"],["launches","wave"],["builtlast","dna"],["testimonials","torus"],["about","logo"],["tech","galaxy"],["contact","sphere"]];
         for (const [id, f] of map) {
           const el = document.getElementById(id);
           if (!el) continue;
