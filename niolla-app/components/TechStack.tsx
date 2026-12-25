@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Reveal from "./Reveal";
+import Tilt from "./Tilt";
 import {
   LayoutTemplate, Server, Smartphone, Cloud, Container, Database,
   type LucideIcon,
@@ -76,7 +77,7 @@ export default function TechStack() {
           </h2>
         </Reveal>
 
-        <div style={{
+        <div className="tech-grid" style={{
           display:"grid",
           gridTemplateColumns:"repeat(auto-fit, minmax(280px, 1fr))",
           gap:18,
@@ -84,6 +85,15 @@ export default function TechStack() {
           {categories.map((c, i) => <CategoryCard key={c.title} c={c} i={i} />)}
         </div>
       </div>
+      <style>{`
+        @media (max-width: 640px) {
+          .tech-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; }
+          .tech-card { padding: 24px 12px 20px !important; border-radius: 14px !important; }
+          .tech-card h3 { font-size: 14px !important; margin-bottom: 14px !important; }
+          .tech-card > div:nth-of-type(1) { margin-bottom: 14px !important; }
+          .tech-card img { width: 26px; height: 26px; }
+        }
+      `}</style>
     </section>
   );
 }
@@ -93,7 +103,9 @@ function CategoryCard({ c, i }: { c: Category; i: number }) {
   const { Icon } = c;
   return (
     <Reveal delay={i * 0.06} direction="up" style={{ height:"100%" }}>
+      <Tilt max={7}>
       <div
+        className="tech-card"
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
         style={{
@@ -138,6 +150,7 @@ function CategoryCard({ c, i }: { c: Category; i: number }) {
           ))}
         </div>
       </div>
+      </Tilt>
     </Reveal>
   );
 }

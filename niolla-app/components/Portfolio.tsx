@@ -1,7 +1,6 @@
 "use client";
-import { useRef, useState, useEffect, useMemo } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import * as THREE from "three";
+import { useRef, useState, useEffect } from "react";
+import ProcessMobile from "./ProcessMobile";
 import { SectionLabel } from "./Services";
 import { setPortalBurst, setPortalProgress } from "@/lib/sectionScroll";
 
@@ -10,6 +9,7 @@ const steps = [
   {
     n: "01",
     title: "Discovery",
+    points: ["Workshops","KPIs","Roadmap"],
     desc: "Deep-dive into your business goals and technical needs. We map every workflow and define measurable KPIs before writing a single line of code.",
     tag: "Phase 01",
     accent: "64,140,255",
@@ -17,6 +17,7 @@ const steps = [
   {
     n: "02",
     title: "Design",
+    points: ["UI / UX","Architecture","Prototype"],
     desc: "UI/UX wireframes, system architecture, and database schema. You approve every screen before development starts — no surprises.",
     tag: "Phase 02",
     accent: "150,110,255",
@@ -24,6 +25,7 @@ const steps = [
   {
     n: "03",
     title: "Development",
+    points: ["Agile sprints","Weekly demos","QA"],
     desc: "Agile sprints with weekly demos. Clean, documented code with automated testing and security reviews at every milestone.",
     tag: "Phase 03",
     accent: "40,190,170",
@@ -31,6 +33,7 @@ const steps = [
   {
     n: "04",
     title: "Deployment",
+    points: ["Go-live","Training","Support"],
     desc: "Smooth production launch with staff training and full handover. We don't vanish after go-live — we're your long-term tech partner.",
     tag: "Phase 04",
     accent: "255,170,60",
@@ -116,133 +119,10 @@ function WormholeCard({ s, idx }: { s: Step; idx: number }) {
 }
 
 
-/* ══════════════════════════════════════════════════════════════════════════
-   MOBILE DOT TUNNEL — lightweight Three.js wormhole.
-   600 white dot-rings in a tube, same aesthetic as the global ParticleSystem.
-   Module-level singleton avoids React re-renders inside the animation loop.
-   ══════════════════════════════════════════════════════════════════════════ */
-let _mobProg = 0; // updated by Portfolio scroll handler
-
-const MOB_COUNT    = 600;
-const MOB_RINGS    = 15;
-const MOB_PER_RING = Math.ceil(MOB_COUNT / MOB_RINGS); // 40
-const MOB_R        = 9.0;
-const MOB_FAR      = -16.0;
-const MOB_NEAR     =   5.5;
-const MOB_LEN      = MOB_NEAR - MOB_FAR;  // 21.5
-const MOB_TRAVEL   = 22.0;
-const MOB_AUTO     =  0.10;
-
-const mobVert = /* glsl */`
-  attribute float aBri;
-  varying   float vBri;
-  void main() {
-    vBri         = aBri;
-    vec4  mv     = modelViewMatrix * vec4(position, 1.0);
-    float depth  = max(-mv.z, 0.3);
-    gl_PointSize = min((1.6 + vBri * 1.4) * (11.0 / depth), 5.0);
-    gl_Position  = projectionMatrix * mv;
-  }
-`;
-
-const mobFrag = /* glsl */`
-  varying float vBri;
-  void main() {
-    vec2  c    = gl_PointCoord - 0.5;
-    float r    = dot(c, c);
-    if (r > 0.25) discard;
-    float edge = 1.0 - smoothstep(0.06, 0.25, r);
-    float core = exp(-r * 20.0) * vBri * 2.0;
-    gl_FragColor = vec4(1.0, 1.0, 1.0, edge * (0.25 + vBri * 0.85) + core);
-  }
-`;
-
-function MobDotScene() {
-  const phases = useMemo(() => {
-    const p = new Float32Array(MOB_COUNT);
-    for (let i = 0; i < MOB_COUNT; i++) p[i] = Math.random() * Math.PI * 2;
-    return p;
-  }, []);
-
-  const geo = useMemo(() => {
-    const pos = new Float32Array(MOB_COUNT * 3);
-    const bri = new Float32Array(MOB_COUNT);
-    for (let i = 0; i < MOB_COUNT; i++) {
-      const ring   = Math.floor(i / MOB_PER_RING);
-      const inRing = i % MOB_PER_RING;
-      const angle  = (inRing / MOB_PER_RING) * Math.PI * 2 + ring * 0.18;
-      pos[i*3]   = MOB_R * Math.cos(angle);
-      pos[i*3+1] = MOB_R * Math.sin(angle);
-      pos[i*3+2] = MOB_FAR + (ring / MOB_RINGS) * MOB_LEN;
-      bri[i]     = 0.3 + Math.random() * 0.4;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    g.setAttribute("aBri",     new THREE.BufferAttribute(bri, 1));
-    return g;
-  }, []);
-
-  const mat = useMemo(() => new THREE.ShaderMaterial({
-    vertexShader:   mobVert,
-    fragmentShader: mobFrag,
-    uniforms:       {},
-    transparent:    true,
-    depthWrite:     false,
-    blending:       THREE.AdditiveBlending,
-  }), []);
-
-  useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
-
-  useFrame(({ clock }) => {
-    const t      = clock.getElapsedTime();
-    const zOff   = (_mobProg / SCROLL_UNITS) * MOB_TRAVEL + t * MOB_AUTO;
-    const posArr = geo.attributes.position.array as Float32Array;
-    const briArr = geo.attributes.aBri.array    as Float32Array;
-
-    for (let i = 0; i < MOB_COUNT; i++) {
-      const ring   = Math.floor(i / MOB_PER_RING);
-      const inRing = i % MOB_PER_RING;
-
-      const baseAng = (inRing / MOB_PER_RING) * Math.PI * 2 + ring * 0.18;
-      const ang     = baseAng + t * 0.007;
-
-      const baseZ  = MOB_FAR + (ring / MOB_RINGS) * MOB_LEN;
-      let   worldZ = baseZ + zOff;
-      worldZ = ((worldZ - MOB_FAR) % MOB_LEN + MOB_LEN) % MOB_LEN + MOB_FAR;
-
-      const wobble = 0.07 * Math.sin(t * 1.6 + phases[i]);
-      posArr[i*3]   = (MOB_R + wobble) * Math.cos(ang);
-      posArr[i*3+1] = (MOB_R + wobble) * Math.sin(ang);
-      posArr[i*3+2] = worldZ;
-
-      const depthT   = (worldZ - MOB_FAR) / MOB_LEN;
-      const depthB   = depthT * depthT * (3 - 2 * depthT);
-      const shimmer  = Math.sin(t * 1.8 + ring * 0.55) * 0.07;
-      const rawPulse = Math.sin(depthT * Math.PI * 5.0 - t * 3.5);
-      const pulse    = rawPulse > 0 ? rawPulse * rawPulse * 0.4 : 0;
-      briArr[i] = Math.max(0, Math.min(1, depthB * 0.88 + shimmer * depthT + pulse * depthT));
-    }
-
-    geo.attributes.position.needsUpdate = true;
-    geo.attributes.aBri.needsUpdate     = true;
-  });
-
-  return <points geometry={geo} material={mat} />;
-}
-
 /* ── Portfolio section ────────────────────────────────────────────────────── */
-export default function Portfolio() {
+function ProcessDesktop() {
   const sectionRef = useRef<HTMLElement>(null);
   const [prog, setProg] = useState(0); // 0 → SCROLL_UNITS
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
-
   useEffect(() => {
     /* ENTER_T must match the ENTER constant in the card renderer below */
     const ENTER_T     = 0.65;
@@ -255,7 +135,6 @@ export default function Portfolio() {
       const scrolled = -el.getBoundingClientRect().top;
       const rawProg  = Math.max(0, Math.min(SCROLL_UNITS, (scrolled / totalH) * SCROLL_UNITS));
       setProg(rawProg);
-      _mobProg = rawProg;
 
       /* localT per card = (rawProg - cardIndex × UNITS_PER_CARD) / UNITS_PER_CARD
          This spreads each card's 0→1 animation over UNITS_PER_CARD scroll units,
@@ -294,140 +173,6 @@ export default function Portfolio() {
 
   /* Scroll hint: fades faster so it doesn't compete with the wormhole */
   const hintOpacity = clamp01(1 - prog / 0.6);
-
-  /* ── Mobile layout: sticky wormhole with dedicated dot-tunnel canvas ── */
-  if (isMobile) {
-    return (
-      <section
-        id="process"
-        ref={sectionRef}
-        style={{ height: `${SCROLL_UNITS * 100}vh`, position: "relative", background: "transparent" }}
-      >
-        {/* Header — absolute, scrolls away as wormhole begins */}
-        <div style={{
-          position: "absolute",
-          top: "clamp(32px,6vh,56px)",
-          left: "clamp(16px,4vw,32px)",
-          opacity: headerOpacity,
-          pointerEvents: headerOpacity < 0.1 ? "none" : "auto",
-          zIndex: 2,
-        }}>
-          <SectionLabel label="How We Work" />
-          <h2 style={{
-            fontFamily: "var(--font-outfit)",
-            fontSize: "clamp(26px,7vw,42px)", fontWeight: 900,
-            color: "var(--t1)", letterSpacing: -2, marginBottom: 10, lineHeight: 1.08,
-            textShadow: "0 2px 4px rgba(0,0,0,0.92)",
-          }}>
-            Our{" "}
-            <span style={{ color: "var(--accent)" }}>Proven Process</span>
-          </h2>
-          <p style={{ fontSize: 13, color: "var(--t3)", maxWidth: 300, lineHeight: 1.8,
-            textShadow: "0 1px 3px rgba(0,0,0,0.9)" }}>
-            Every project follows our battle-tested methodology — on time, on budget, zero surprises.
-          </p>
-        </div>
-
-        {/* Sticky viewport */}
-        <div style={{ position: "sticky", top: 0, height: "100vh", overflow: "hidden" }}>
-
-          {/* Three.js dot-tunnel canvas */}
-          <div style={{ position: "absolute", inset: 0 }}>
-            <Canvas
-              camera={{ position: [0, 0, 6], fov: 70 }}
-              gl={{ alpha: true, antialias: false, powerPreference: "high-performance" }}
-              style={{ width: "100%", height: "100%" }}
-            >
-              <MobDotScene />
-            </Canvas>
-          </div>
-
-          {/* Cards — same scale-from-vanishing-point logic as desktop */}
-          {steps.map((s, i) => {
-            const localT = clamp01((prog - i * UNITS_PER_CARD) / UNITS_PER_CARD);
-            if (localT <= 0) return null;
-
-            const isLast = i === N - 1;
-            const ENTER  = 0.65;
-            const EXIT   = 0.88;
-
-            let scale: number, opacity: number;
-            if (localT < ENTER) {
-              const t = easeOutQuart(localT / ENTER);
-              scale   = 0.01 + t * 0.99;
-              opacity = Math.min(1, t * 1.4);
-            } else if (isLast || localT < EXIT) {
-              scale   = 1;
-              opacity = 1;
-            } else {
-              const t = easeInCubic((localT - EXIT) / (1 - EXIT));
-              scale   = 1 + t * 2.4;
-              opacity = 1 - t;
-            }
-
-            if (opacity < 0.005) return null;
-
-            return (
-              <div
-                key={s.n}
-                style={{
-                  position: "absolute", left: "50%", top: "50%",
-                  transform: `translate(-50%, -50%) scale(${scale})`,
-                  opacity, zIndex: i + 1,
-                  willChange: "transform, opacity",
-                }}
-              >
-                <WormholeCard s={s} idx={i} />
-              </div>
-            );
-          })}
-
-          {/* Progress dots */}
-          <div style={{
-            position: "absolute", right: 14, top: "50%",
-            transform: "translateY(-50%)",
-            display: "flex", flexDirection: "column", gap: 8,
-            opacity: Math.min(1, 0.5 + prog * 4), zIndex: 10,
-          }}>
-            {steps.map((_, i) => {
-              const lt     = clamp01((prog - i * UNITS_PER_CARD) / UNITS_PER_CARD);
-              const active = lt > 0.02 && lt < 0.90;
-              const done   = lt >= 0.90;
-              return (
-                <div key={i} style={{
-                  height: 7, width: active ? 22 : 7,
-                  borderRadius: 4,
-                  background: active ? "var(--accent)"
-                    : done ? "rgba(255,255,255,0.38)" : "rgba(255,255,255,0.14)",
-                  boxShadow: active ? "0 0 8px var(--accent)" : "none",
-                  transition: "width .3s ease, background .3s ease",
-                }} />
-              );
-            })}
-          </div>
-
-          {/* Scroll hint */}
-          <div style={{
-            position: "absolute", bottom: "clamp(20px,4vh,36px)", left: "50%",
-            transform: "translateX(-50%)",
-            opacity: hintOpacity,
-            display: "flex", flexDirection: "column", alignItems: "center", gap: 6,
-            pointerEvents: "none", zIndex: 10,
-          }}>
-            <span style={{ fontSize: 8, letterSpacing: ".2em", textTransform: "uppercase",
-              color: "rgba(255,255,255,0.35)" }}>
-              Scroll to explore
-            </span>
-            <div style={{
-              width: 1, height: 22,
-              background: "linear-gradient(to bottom, rgba(255,255,255,0.35), transparent)",
-              animation: "portHint 1.6s ease-in-out infinite",
-            }} />
-          </div>
-        </div>
-      </section>
-    );
-  }
 
   /* ── Desktop layout: scroll-driven wormhole animation ── */
   return (
@@ -590,4 +335,22 @@ export default function Portfolio() {
       `}</style>
     </section>
   );
+}
+
+/* ── Public component: phones get a purpose-built section, everything else
+      keeps the scroll-driven wormhole. ── */
+export default function Portfolio() {
+  const [mode, setMode] = useState<"ssr" | "mobile" | "desktop">("ssr");
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px), (max-aspect-ratio: 1/1)");
+    const apply = () => setMode(mq.matches ? "mobile" : "desktop");
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  if (mode === "mobile") return <ProcessMobile steps={steps} />;
+  if (mode === "desktop") return <ProcessDesktop />;
+  /* before hydration: reserve the section so scroll position doesn't jump */
+  return <section id="process" style={{ height: "100svh", background: "transparent" }} />;
 }

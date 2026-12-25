@@ -24,25 +24,26 @@ export default function Reveal({
 
   /* ── variant definitions ── */
   const variants: Record<string, Variants> = {
+    /* 3-D entrances: elements swing in from depth with a perspective tilt */
     up: {
-      hidden:  { opacity:0, y:48 },
-      visible: { opacity:1, y:0 },
+      hidden:  { opacity:0, y:56, rotateX:14, scale:0.95, filter:"blur(6px)", transformPerspective:1000 },
+      visible: { opacity:1, y:0,  rotateX:0,  scale:1,    filter:"blur(0px)", transformPerspective:1000 },
     },
     left: {
-      hidden:  { opacity:0, x:-48 },
-      visible: { opacity:1, x:0 },
+      hidden:  { opacity:0, x:-56, rotateY:16, filter:"blur(6px)", transformPerspective:1000 },
+      visible: { opacity:1, x:0,   rotateY:0,  filter:"blur(0px)", transformPerspective:1000 },
     },
     right: {
-      hidden:  { opacity:0, x:48 },
-      visible: { opacity:1, x:0 },
+      hidden:  { opacity:0, x:56, rotateY:-16, filter:"blur(6px)", transformPerspective:1000 },
+      visible: { opacity:1, x:0,  rotateY:0,   filter:"blur(0px)", transformPerspective:1000 },
     },
     clip: {
       hidden:  { clipPath:"inset(100% 0 0 0)", opacity:1 },
       visible: { clipPath:"inset(0% 0 0 0)",   opacity:1 },
     },
     scale: {
-      hidden:  { opacity:0, scale:0.88 },
-      visible: { opacity:1, scale:1 },
+      hidden:  { opacity:0, scale:0.84, rotateX:10, y:30, transformPerspective:1000 },
+      visible: { opacity:1, scale:1,    rotateX:0,  y:0,  transformPerspective:1000 },
     },
   };
 
