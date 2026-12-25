@@ -70,10 +70,10 @@ export default function Testimonials() {
   const [expanded, setExpanded] = useState<number | null>(null);
 
   return (
-    <section style={{
+    <section id="testimonials" style={{
       padding: "clamp(80px,10vw,120px) clamp(24px,5vw,80px)",
       position: "relative", zIndex: 1, overflow: "hidden",
-      background: "var(--bg)",
+      background: "rgba(8,8,8,0.34)",
     }}>
       {/* Subtle top divider glow */}
       <div style={{

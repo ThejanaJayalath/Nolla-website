@@ -117,7 +117,7 @@ function ProductCard({ p }: { p: Project }) {
 export default function Process() {
   return (
     <section id="portfolio" style={{
-      background: "var(--bg)", padding: "clamp(80px,12vw,140px) clamp(24px,5vw,80px)",
+      background: "rgba(8,8,8,0.30)", padding: "clamp(80px,12vw,140px) clamp(24px,5vw,80px)",
       position: "relative", zIndex: 1, overflow: "hidden",
     }}>
       <div style={{ maxWidth: "var(--max-w)", margin: "0 auto", position: "relative", zIndex: 1 }}>

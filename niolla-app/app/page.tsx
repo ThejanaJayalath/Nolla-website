@@ -15,6 +15,7 @@ import TechStack from "@/components/TechStack";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
 import WhatsAppFab from "@/components/WhatsAppFab";
+import RobotGuide from "@/components/RobotGuide";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -72,6 +73,7 @@ export default function Home() {
       </main>
       <Footer />
       <WhatsAppFab />
+      <RobotGuide />
     </>
   );
 }

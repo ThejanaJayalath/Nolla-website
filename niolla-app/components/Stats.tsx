@@ -381,6 +381,12 @@ export default function Stats() {
           </div>
         </Reveal>
 
+        {/* Particle Earth lives here — ParticleSystem tracks this element */}
+        <div id="globe-stage" aria-hidden style={{
+          height: "clamp(300px, 58vw, 540px)", margin: "0 auto clamp(28px,4vw,48px)",
+          maxWidth: 760, pointerEvents: "none",
+        }} />
+
         {/* 2 × 2 grid */}
         <div className="stats-grid" style={{
           display: "grid", gridTemplateColumns: "1fr 1fr",

@@ -19,7 +19,7 @@ export default function TrustBar() {
   return (
     <div
       style={{
-        background:"var(--bg2)",
+        background:"rgba(14,14,14,0.55)",
         borderTop:"1px solid var(--border)",
         borderBottom:"1px solid var(--border)",
         overflow:"hidden", position:"relative", zIndex:1,

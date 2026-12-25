@@ -15,6 +15,7 @@ import { useRef, useMemo, useEffect } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { particlePhase } from "@/lib/particlePhase";
+import { generateGlobe, type Globe } from "@/lib/globeData";
 import type { Phase } from "@/lib/particlePhase";
 import {
   getPortfolioSpiralBlend,
@@ -157,40 +158,8 @@ async function sampleLogo(url: string, count: number): Promise<Float32Array> {
   });
 }
 
-/* ── 3-D sphere formation (stats section) ───────────────────────────── */
-const SPHERE_R       = 5.8;   // world-space radius
-const SPHERE_SURFACE = 2700;  // particles placed on the sphere surface
-
-function generateSphere(count: number): Float32Array {
-  const pos         = new Float32Array(count * 3);
-  /* Fibonacci / golden-angle distribution gives near-uniform sphere coverage */
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5)); // ≈ 2.3998 rad
-  let idx = 0;
-
-  /* Surface layer */
-  const surface = Math.min(SPHERE_SURFACE, count);
-  for (let i = 0; i < surface; i++) {
-    const y     =  1 - (i / (surface - 1)) * 2;            // top → bottom
-    const r     =  Math.sqrt(Math.max(0, 1 - y * y));
-    const theta =  goldenAngle * i;
-    pos[idx*3]   =  SPHERE_R * r * Math.cos(theta);
-    pos[idx*3+1] =  SPHERE_R * y;
-    pos[idx*3+2] =  SPHERE_R * r * Math.sin(theta);
-    idx++;
-  }
-
-  /* Inner nebula cloud — atmospheric depth inside the sphere */
-  while (idx < count) {
-    const theta =  Math.random() * Math.PI * 2;
-    const phi   =  Math.acos(2 * Math.random() - 1);
-    const r     =  SPHERE_R * (0.22 + Math.random() * 0.68);
-    pos[idx*3]   =  r * Math.sin(phi) * Math.cos(theta);
-    pos[idx*3+1] =  r * Math.cos(phi);
-    pos[idx*3+2] =  r * Math.sin(phi) * Math.sin(theta);
-    idx++;
-  }
-  return pos;
-}
+/* ── globe radius (world units) ── */
+const SPHERE_R = 5.8;
 
 /* ── tube generator ──────────────────────────────────────────────────── */
 /**
@@ -224,6 +193,54 @@ function logoLayout(aspect: number) {
   }
   const s = Math.min(1, halfW / (LOGO_X + LOGO_SCALE + 0.4));
   return { s, ox: LOGO_X * s, oy: 0 };
+}
+
+/* ── section formations ───────────────────────────────────────────────────
+   After the globe, the same 4 000 particles morph into a new 3-D shape for
+   every section, so the whole page reads as ONE continuous particle film.   */
+type FormId = "wave" | "torus" | "helix" | "lattice" | "logo";
+const _f = { x: 0, y: 0, z: 0 };
+function formTarget(id: FormId, i: number, t: number, w: number) {
+  switch (id) {
+    case "wave": {
+      const col = i % 80, row = (i / 80) | 0;           // 80 × 50 grid
+      const x = (col / 79 - 0.5) * 24 * w;
+      const z = (row / 49 - 0.5) * 16 - 2;
+      _f.x = x;
+      _f.y = -2.4 + 0.6 * Math.sin(x * 0.5 + t * 0.9) + 0.5 * Math.sin(z * 0.62 - t * 0.7) + 0.25 * Math.sin((x + z) * 0.9 + t * 1.6);
+      _f.z = z; break;
+    }
+    case "helix": {
+      const strand = i & 1, s = (i >> 1) / (COUNT / 2);
+      const y = (s - 0.5) * 11;
+      const ang = s * 3.4 * Math.PI * 2 + t * 0.7 + strand * Math.PI;
+      let r = 2.0 * Math.max(0.55, w);
+      let k = 1;
+      if (i % 7 === 0) k = (((i * 0.618) % 1) * 2 - 1);  // rungs between the strands
+      _f.x = r * Math.cos(ang) * k; _f.y = y; _f.z = r * Math.sin(ang) * k; break;
+    }
+    case "torus": {
+      const th = ((i * 0.61803398875) % 1) * Math.PI * 2, ph = ((i * 0.7548776662) % 1) * Math.PI * 2;
+      const R = 3.7 * Math.max(0.6, w), r = 1.25 * Math.max(0.6, w);
+      let x = (R + r * Math.cos(ph)) * Math.cos(th), y = r * Math.sin(ph), z = (R + r * Math.cos(ph)) * Math.sin(th);
+      const a = t * 0.25, ca = Math.cos(a), sa = Math.sin(a);
+      const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
+      const tl = 1.05, ct = Math.cos(tl), st = Math.sin(tl);
+      _f.x = x1; _f.y = y * ct - z1 * st; _f.z = y * st + z1 * ct; break;
+    }
+    case "lattice": {
+      const n = 16, ix = i % n, iy = ((i / n) | 0) % n, iz = ((i / (n * n)) | 0) % n;
+      const sp = 0.62 * Math.max(0.6, w);
+      let x = (ix - 7.5) * sp, y = (iy - 7.5) * sp, z = (iz - 7.5) * sp;
+      const pulse = 1 + 0.05 * Math.sin(t * 1.1 + ix * 0.4 + iy * 0.3);
+      x *= pulse; y *= pulse; z *= pulse;
+      const a = t * 0.2, ca = Math.cos(a), sa = Math.sin(a);
+      const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
+      const b = t * 0.13 + 0.5, cb = Math.cos(b), sb = Math.sin(b);
+      _f.x = x1; _f.y = y * cb - z1 * sb; _f.z = y * sb + z1 * cb; break;
+    }
+    default: _f.x = 0; _f.y = 0; _f.z = 0;
+  }
 }
 
 /* ── easing ──────────────────────────────────────────────────────────── */
@@ -610,7 +627,13 @@ function Scene() {
   const scrollProg     = useRef(0);
   const statsProg      = useRef(0);
   const logoBaseRef    = useRef<Float32Array | null>(null);
-  const statsBaseRef   = useRef<Float32Array | null>(null);
+  const globeRef       = useRef<Globe | null>(null);
+  const formLive       = useRef<Float32Array | null>(null);
+  const formId         = useRef<FormId>("wave");
+  const fbRef          = useRef(0);
+  const fbTarget       = useRef(0);
+  const globeState     = useRef({ y: 0, s: 0.5, ready: false });
+  const signedVel      = useRef(0);
   const tubeBaseRef    = useRef<Float32Array | null>(null);
   const justWentLive   = useRef(false);
   const scrollSpeed    = useRef(0);
@@ -661,7 +684,8 @@ function Scene() {
 
   useEffect(() => {
     sampleLogo("/logo-niolla.png", COUNT).then(pos => { logoBaseRef.current = pos; });
-    statsBaseRef.current = generateSphere(COUNT);
+    globeRef.current = generateGlobe(COUNT, SPHERE_R);
+    formLive.current = new Float32Array(data.scatterPos);
     tubeBaseRef.current  = generateTube(COUNT);
 
     const unsub = particlePhase.subscribe(p => {
@@ -677,6 +701,7 @@ function Scene() {
 
     const onScroll = () => {
       /* scroll speed — used for particle-size boost */
+      signedVel.current = window.scrollY - lastScrollY.current;
       const delta = Math.abs(window.scrollY - lastScrollY.current);
       scrollSpeed.current = Math.min(delta / window.innerHeight * 5, 2.0);
       lastScrollY.current = window.scrollY;
@@ -684,6 +709,35 @@ function Scene() {
       /* hero: logo → scatter */
       const raw = (window.scrollY - window.innerHeight * 0.3) / (window.innerHeight * 0.6);
       scrollProg.current = Math.min(Math.max(raw, 0), 1);
+
+      /* globe stage — the particle Earth follows this element on screen */
+      {
+        const vh = window.innerHeight;
+        const gsEl = document.getElementById("globe-stage");
+        if (gsEl) {
+          const r = gsEl.getBoundingClientRect();
+          const cy = r.top + r.height / 2;
+          const wpp = (2 * HALF_H) / vh;
+          globeState.current.y = (vh / 2 - cy) * wpp;
+          const rpx = Math.min(r.width / 1.5, r.height) / 2;
+          globeState.current.s = Math.min(1.15, (rpx * wpp) / SPHERE_R);
+          globeState.current.ready = true;
+          const d = Math.abs(cy - vh / 2) / vh;
+          const x = Math.min(1, Math.max(0, (d - 0.45) / 0.55));
+          const focus = 1 - x * x * (3 - 2 * x);
+          fbTarget.current = cy < vh / 2 ? 1 - focus : 0;   // once the globe has scrolled past → formations
+        }
+        /* which section owns the viewport centre decides the formation */
+        const map: [string, FormId][] = [["portfolio","wave"],["testimonials","torus"],["about","helix"],["tech","lattice"],["contact","logo"]];
+        for (const [id, f] of map) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          if (r.top < vh * 0.55 && r.bottom > vh * 0.45) { formId.current = f; break; }
+        }
+        const ft = document.querySelector("footer");
+        if (ft && ft.getBoundingClientRect().top < vh * 0.5) formId.current = "logo";
+      }
 
       /* stats */
       const statsEl = document.getElementById("stats");
@@ -736,9 +790,19 @@ function Scene() {
     const touch = size.width < 768;
     const px = touch ? Math.sin(t * 0.35) * 0.35 : mouse.current.x * 0.9;
     const py = touch ? Math.cos(t * 0.27) * 0.25 : mouse.current.y * 0.6;
+    const tubeB = getPortfolioSpiralBlend();
+    const sy    = typeof window !== "undefined" ? window.scrollY : 0;
     camera.position.x += (px - camera.position.x) * 0.04;
     camera.position.y += (py - camera.position.y) * 0.04;
+    /* cinematic dolly + roll tied to scroll position, FOV kick on fast scroll */
+    const dolly = 8 + Math.sin(sy * 0.0009) * 0.7 * (1 - tubeB);
+    camera.position.z += (dolly - camera.position.z) * 0.05;
     camera.lookAt(0, 0, 0);
+    camera.rotateZ((Math.sin(sy * 0.0007) * 0.045 + Math.max(-1, Math.min(1, signedVel.current * 0.02)) * 0.025) * (1 - tubeB));
+    signedVel.current *= 0.9;
+    const pc = camera as THREE.PerspectiveCamera;
+    const fovT = 62 + Math.min(scrollSpeed.current, 2) * 4.5;
+    if (Math.abs(pc.fov - fovT) > 0.05) { pc.fov += (fovT - pc.fov) * 0.1; pc.updateProjectionMatrix(); }
     const { scatterPos, delays, velocity, phases } = data;
     const posArr = geometry.attributes.position.array    as Float32Array;
     const bArr   = geometry.attributes.aBrightness.array as Float32Array;
@@ -812,7 +876,16 @@ function Scene() {
       /* push tube colour blend to shader */
       material.uniforms.uTubeBlend.value = spe3;
 
-      const statsBase = statsBaseRef.current;
+      const G = globeRef.current;
+      const statsBase = G ? G.pos : null;
+      fbRef.current += (fbTarget.current - fbRef.current) * 0.05;
+      const fb = fbRef.current;
+      const gY = globeState.current.y;
+      const gS = globeState.current.ready ? globeState.current.s : Math.min(1, Math.max(0.3, HALF_H * (size.width / size.height) * 0.8 / SPHERE_R));
+      const fLive = formLive.current;
+      const fId = formId.current;
+      const wsc = Math.min(1, Math.max(0.45, (HALF_H * (size.width / size.height)) / 7.5));
+      const LF = logoLayout(size.width / size.height);
       const tubeBase  = tubeBaseRef.current;
 
       /* Z travel: scroll-driven + gentle idle drift */
@@ -828,9 +901,9 @@ function Scene() {
         (dxCL*dxCL + dyCL*dyCL) < INTERACT_R*INTERACT_R;
 
       /* Sphere rotation — Y-axis spin + gentle oscillating X-tilt */
-      const cosY    =  Math.cos(t * 0.08);
-      const sinY    =  Math.sin(t * 0.08);
-      const tiltAng =  Math.sin(t * 0.055) * 0.18;   // ±10° gentle organic wobble
+      const cosY    =  Math.cos(t * 0.13 + 1.9);
+      const sinY    =  Math.sin(t * 0.13 + 1.9);
+      const tiltAng =  0.38 + Math.sin(t * 0.055) * 0.12;   // ±10° gentle organic wobble
       const cosT    =  Math.cos(tiltAng);
       const sinT    =  Math.sin(tiltAng);
 
@@ -864,9 +937,28 @@ function Scene() {
           /* Save rotated Z for depth-based brightness (front bright, back dim) */
           sphereNZ  =  rz;
 
-          const statsX     = scatterPos[i3]   + (rx - scatterPos[i3])   * spe2;
-          const statsY     = scatterPos[i3+1] + (ry - scatterPos[i3+1]) * spe2;
-          const statsZ_tgt = scatterPos[i3+2] + (rz - scatterPos[i3+2]) * spe2;
+          /* globe → screen: follow the #globe-stage element, scaled to fit */
+          let gx = rx * gS, gy = ry * gS + gY, gz = rz * gS;
+
+          /* section formation — eased per particle so the morph ripples */
+          if (fb > 0.002 && fLive) {
+            if (fId === "logo") {
+              _f.x = (logoBase[i3] - LOGO_X) * LF.s + LF.ox; _f.y = logoBase[i3+1] * LF.s + LF.oy; _f.z = logoBase[i3+2];
+            } else formTarget(fId, i, t, wsc);
+            const rate = 0.025 + ((i * 0.37) % 1) * 0.05;
+            fLive[i3]   += (_f.x - fLive[i3])   * rate;
+            fLive[i3+1] += (_f.y - fLive[i3+1]) * rate;
+            fLive[i3+2] += (_f.z - fLive[i3+2]) * rate;
+            gx += (fLive[i3]   - gx) * fb;
+            gy += (fLive[i3+1] - gy) * fb;
+            gz += (fLive[i3+2] - gz) * fb;
+          } else if (fLive) {
+            fLive[i3] = gx; fLive[i3+1] = gy; fLive[i3+2] = gz;
+          }
+
+          const statsX     = scatterPos[i3]   + (gx - scatterPos[i3])   * spe2;
+          const statsY     = scatterPos[i3+1] + (gy - scatterPos[i3+1]) * spe2;
+          const statsZ_tgt = scatterPos[i3+2] + (gz - scatterPos[i3+2]) * spe2;
           targetZ = statsZ_tgt;
           let tx = statsX, ty = statsY;
 
@@ -1009,17 +1101,26 @@ function Scene() {
 
         /* Sphere brightness — depth-shaded so front hemisphere glows, back falls dark */
         let starB: number;
-        if (statsBase && i < SPHERE_SURFACE) {
-          /* Depth shading: nZ = -1 (back) → +1 (front camera-facing)
-             maps to brightness 0.22 → 1.0 — creates the 3-D illusion */
-          const nZ     = sphereNZ / SPHERE_R;                         // normalised Z
-          const depthB = 0.22 + 0.78 * (nZ * 0.5 + 0.5);
-          const blen   = Math.sqrt(statsBase[i3]*statsBase[i3] + statsBase[i3+1]*statsBase[i3+1] + statsBase[i3+2]*statsBase[i3+2]);
-          const pulse  = 0.86 + Math.sin(t * 1.55 + blen * 0.35) * 0.14;
-          starB = depthB * 0.92 * pulse;
+        if (G) {
+          const k = G.kind[i];
+          if (k <= 1) {
+            /* land bright, ocean faint; front hemisphere glows, back falls dark */
+            const nZ     = Math.max(-1, Math.min(1, sphereNZ / SPHERE_R));
+            const depthB = 0.2 + 0.8 * (nZ * 0.5 + 0.5);
+            const pulse  = 0.88 + Math.sin(t * 1.55 + i * 0.07) * 0.12;
+            starB = depthB * pulse * (k === 0 ? 1.0 : 0.26);
+            if (G.home[i] > 0) starB = 1.0;                       /* Sri Lanka beacon */
+          } else if (k === 2) {
+            starB = 0.42 + 0.3 * Math.sin(t * 2.0 + i * 0.05);    /* orbit ring */
+          } else {
+            starB = 0.04 + Math.abs(Math.sin(t * 0.24 + phases[i3])) * 0.10;
+          }
         } else {
-          /* Inner nebula cloud: gentle dim twinkle */
-          starB = 0.04 + Math.abs(Math.sin(t * 0.24 + phases[i3])) * 0.10;
+          starB = 0.05;
+        }
+        if (fb > 0.002) {
+          const formB = fId === "logo" ? 0.62 : 0.2 + Math.abs(Math.sin(t * 0.5 + phases[i3])) * 0.2;
+          starB = starB * (1 - fb) + formB * fb;
         }
 
         if (spe2 > 0) {
