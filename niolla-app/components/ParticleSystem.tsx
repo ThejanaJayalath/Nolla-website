@@ -207,7 +207,7 @@ function formTarget(id: FormId, i: number, t: number, w: number) {
       const x = (col / 79 - 0.5) * 24 * w;
       const z = (row / 49 - 0.5) * 16 - 2;
       _f.x = x;
-      _f.y = -2.4 + 0.6 * Math.sin(x * 0.5 + t * 0.9) + 0.5 * Math.sin(z * 0.62 - t * 0.7) + 0.25 * Math.sin((x + z) * 0.9 + t * 1.6);
+      _f.y = -1.6 + 1.05 * Math.sin(x * 0.45 + t * 0.9) + 0.8 * Math.sin(z * 0.62 - t * 0.7) + 0.25 * Math.sin((x + z) * 0.9 + t * 1.6);
       _f.z = z; break;
     }
     case "helix": {
@@ -779,7 +779,7 @@ function Scene() {
           const cy = r.top + r.height / 2;
           const wpp = (2 * HALF_H) / vh;
           globeState.current.y = (vh / 2 - cy) * wpp;
-          const rpx = Math.min(r.width / 1.5, r.height) / 2;
+          const rpx = Math.min(r.width / 1.3, r.height) / 2;
           globeState.current.s = Math.min(1.15, (rpx * wpp) / SPHERE_R);
           globeState.current.ready = true;
           const d = Math.abs(cy - vh / 2) / vh;
@@ -811,7 +811,7 @@ function Scene() {
       /* wormhole tunnel — synced to the wormhole section (now #process) */
       const portEl = document.getElementById("process");
       /* phones get their own dedicated tunnel inside the Process section */
-      if (portEl && window.innerWidth >= 768 && window.innerWidth > window.innerHeight) {
+      if (portEl && window.innerWidth < 0) {  /* global tube retired — #process owns a dedicated particle wormhole */
         const rect  = portEl.getBoundingClientRect();
         const raw3  = (window.innerHeight * 0.78 - rect.top) / (window.innerHeight * 0.52);
         const blend = Math.min(Math.max(raw3, 0), 1);
@@ -961,8 +961,8 @@ function Scene() {
         (dxCL*dxCL + dyCL*dyCL) < INTERACT_R*INTERACT_R;
 
       /* Sphere rotation — Y-axis spin + gentle oscillating X-tilt */
-      const cosY    =  Math.cos(t * 0.13 + 1.9);
-      const sinY    =  Math.sin(t * 0.13 + 1.9);
+      const cosY    =  Math.cos(t * 0.13 + 1.9 + window.scrollY * 0.0016);
+      const sinY    =  Math.sin(t * 0.13 + 1.9 + window.scrollY * 0.0016);
       const tiltAng =  0.38 + Math.sin(t * 0.055) * 0.12;   // ±10° gentle organic wobble
       const cosT    =  Math.cos(tiltAng);
       const sinT    =  Math.sin(tiltAng);
@@ -1179,7 +1179,7 @@ function Scene() {
           starB = 0.05;
         }
         if (fb > 0.002) {
-          const formB = fId === "logo" ? 0.62 : 0.2 + Math.abs(Math.sin(t * 0.5 + phases[i3])) * 0.2;
+          const formB = fId === "logo" ? 0.62 : fId === "wave" ? 0.5 + Math.abs(Math.sin(t * 0.7 + phases[i3])) * 0.35 : 0.2 + Math.abs(Math.sin(t * 0.5 + phases[i3])) * 0.2;
           starB = starB * (1 - fb) + formB * fb;
         }
 

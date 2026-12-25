@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
+import Script from "next/script";
 import LenisProvider from "@/components/LenisProvider";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -26,8 +27,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`} style={{ overflowX: "clip" }}>
+    <html lang="en" className={`${inter.variable} ${outfit.variable}`} style={{ overflowX: "clip" }} suppressHydrationWarning>
+      <head />
       <body className="antialiased min-h-screen" style={{ overflowX: "clip" }}>
+        <Script id="niolla-theme" strategy="beforeInteractive">{`try{if(localStorage.getItem('niolla-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}`}</Script>
         <LenisProvider>{children}</LenisProvider>
       </body>
     </html>

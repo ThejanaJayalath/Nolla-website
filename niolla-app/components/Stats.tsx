@@ -5,340 +5,108 @@ import Reveal from "./Reveal";
 import { SectionLabel } from "./Services";
 
 /* ── Animated counter ─────────────────────────────────────────────────── */
-function Counter({ target, suffix, accent }: { target: number; suffix: string; accent: string }) {
+function Counter({ target, suffix, inView }: { target: number; suffix: string; inView: boolean }) {
   const [count, setCount] = useState(0);
-  const ref    = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true });
-
   useEffect(() => {
     if (!inView) return;
-    const dur = 2600, start = performance.now();
+    const dur = 2400, start = performance.now();
+    let raf = 0;
     const run = (now: number) => {
       const p = Math.min((now - start) / dur, 1);
       setCount(Math.round((1 - Math.pow(1 - p, 4)) * target));
-      if (p < 1) requestAnimationFrame(run);
+      if (p < 1) raf = requestAnimationFrame(run);
     };
-    requestAnimationFrame(run);
+    raf = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(raf);
   }, [inView, target]);
-
   return (
-    <div ref={ref} style={{
-      fontFamily:    "var(--font-outfit)",
-      fontSize:      "clamp(56px,5.5vw,80px)",
-      fontWeight:    900,
-      lineHeight:    1,
-      letterSpacing: -4,
-      display:       "flex",
-      alignItems:    "baseline",
-      gap:           2,
-      textShadow:    `0 0 40px rgba(${accent},0.55), 0 0 100px rgba(${accent},0.18)`,
-      pointerEvents: "none",
-    }}>
-      <span style={{ color: "#fff" }}>{count}</span>
-      <span style={{ fontSize: "0.28em", color: `rgba(${accent},0.90)`, letterSpacing: -1 }}>{suffix}</span>
-    </div>
+    <span className="tc-num">
+      {count}<span className="tc-suffix">{suffix}</span>
+    </span>
   );
 }
 
-/* ── Cardinal-point tick marks (static SVG, not affected by ring rotation) */
-function CardinalTicks({ D, accent }: { D: number; accent: string }) {
+const CARDS = [
+  { num: 10,  suffix: "+", tag: "DELIVERED",  label: "Products shipped",   sub: "8 industries",
+    desc: "Enterprise-grade products across insurance, retail, healthcare and logistics.",
+    accent: "120,190,255", fill: 0.72, bars: [38, 55, 42, 70, 60, 88, 76] },
+  { num: 300, suffix: "+", tag: "WORLDWIDE",  label: "Happy customers",    sub: "Sri Lanka & beyond",
+    desc: "Startups and enterprises that stay with us because results speak.",
+    accent: "170,140,255", fill: 0.9,  bars: [30, 44, 58, 52, 74, 82, 96] },
+  { num: 5,   suffix: "+", tag: "EXPERIENCE", label: "Years building",     sub: "Distributed systems",
+    desc: "Half a decade of cloud-native architecture and mobile platforms that scale.",
+    accent: "255,190,110", fill: 0.55, bars: [20, 34, 46, 58, 66, 78, 90] },
+  { num: 99,  suffix: "%", tag: "VERIFIED",   label: "Client satisfaction", sub: "Measured post-delivery",
+    desc: "Retention and post-delivery scores confirm every project ends well.",
+    accent: "110,235,190", fill: 0.99, bars: [80, 86, 90, 88, 94, 97, 99] },
+];
+
+/* ── progress ring ───────────────────────────────────────────────────── */
+function Ring({ fill, accent, on }: { fill: number; accent: string; on: boolean }) {
+  const R = 22, C = 2 * Math.PI * R;
   return (
-    <svg
-      width={D} height={D} viewBox={`0 0 ${D} ${D}`}
-      style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "visible" }}
-    >
-      {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, idx) => {
-        const rad = (deg - 90) * (Math.PI / 180);
-        const r   = D / 2 - 4;
-        const cx  = D / 2 + Math.cos(rad) * r;
-        const cy  = D / 2 + Math.sin(rad) * r;
-        const big = idx % 2 === 0;
-        return (
-          <circle key={deg} cx={cx} cy={cy} r={big ? 2.2 : 1.2}
-            fill={`rgba(${accent},${big ? 0.80 : 0.35})`}
-            style={{ filter: big ? `drop-shadow(0 0 3px rgba(${accent},0.80))` : "none" }} />
-        );
-      })}
+    <svg width="54" height="54" viewBox="0 0 54 54" className="tc-ring" aria-hidden>
+      <circle cx="27" cy="27" r={R} fill="none" stroke={`rgba(${accent},.16)`} strokeWidth="3" />
+      <circle
+        cx="27" cy="27" r={R} fill="none" stroke={`rgb(${accent})`} strokeWidth="3" strokeLinecap="round"
+        strokeDasharray={C} strokeDashoffset={on ? C * (1 - fill) : C}
+        transform="rotate(-90 27 27)"
+        style={{ transition: "stroke-dashoffset 2.2s cubic-bezier(.16,1,.3,1) .2s", filter: `drop-shadow(0 0 5px rgba(${accent},.8))` }}
+      />
+      <circle cx="27" cy="27" r="3" fill={`rgb(${accent})`} className="tc-ring-dot" />
     </svg>
   );
 }
 
-/* ── Orbital ring system + centred number ─────────────────────────────── */
-function OrbitalRings({ accent, num, suffix }: { accent: string; num: number; suffix: string }) {
-  const D = 184;
+/* ── 3-D glass stat card ─────────────────────────────────────────────── */
+function StatCard({ card, delay, side }: { card: typeof CARDS[0]; delay: number; side: "l" | "r" }) {
+  const { num, suffix, tag, label, sub, desc, accent, fill, bars } = card;
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-60px" });
 
-  return (
-    <div style={{
-      position:  "relative",
-      width:     D,
-      height:    D,
-      margin:    "0 auto 30px",
-      flexShrink: 0,
-    }}>
-      {/* Outer pulsing halo — behind the rings */}
-      <div className="orbit-glow" style={{
-        position:     "absolute",
-        inset:        -28,
-        borderRadius: "50%",
-        background:   `radial-gradient(circle, rgba(${accent},0.16) 0%, transparent 68%)`,
-        pointerEvents: "none",
-      }} />
-
-      {/* Ring A — outermost, slowest CW rotation */}
-      <div className="orbit-A" style={{
-        position:         "absolute", inset: 0,
-        borderRadius:     "50%",
-        border:           `1px solid rgba(${accent},0.13)`,
-        borderTopColor:   `rgba(${accent},0.88)`,
-        borderRightColor: `rgba(${accent},0.22)`,
-      }} />
-
-      {/* Ring B — middle, CCW */}
-      <div className="orbit-B" style={{
-        position:          "absolute", inset: 24,
-        borderRadius:      "50%",
-        border:            `1px solid rgba(${accent},0.09)`,
-        borderRightColor:  `rgba(${accent},0.75)`,
-        borderBottomColor: `rgba(${accent},0.16)`,
-      }} />
-
-      {/* Ring C — innermost, fast CW */}
-      <div className="orbit-C" style={{
-        position:          "absolute", inset: 47,
-        borderRadius:      "50%",
-        border:            `1.5px solid rgba(${accent},0.07)`,
-        borderBottomColor: `rgba(${accent},0.70)`,
-        borderLeftColor:   `rgba(${accent},0.14)`,
-      }} />
-
-      {/* Radial fill glow at centre */}
-      <div style={{
-        position:     "absolute", inset: 60,
-        borderRadius: "50%",
-        background:   `radial-gradient(circle, rgba(${accent},0.36) 0%, rgba(${accent},0.06) 55%, transparent 100%)`,
-        pointerEvents: "none",
-      }} />
-
-      {/* Static tick marks — not part of rotating rings */}
-      <CardinalTicks D={D} accent={accent} />
-
-      {/* Number centred over all rings */}
-      <div style={{
-        position:       "absolute", inset: 0,
-        display:        "flex",
-        alignItems:     "center",
-        justifyContent: "center",
-      }}>
-        <Counter target={num} suffix={suffix} accent={accent} />
-      </div>
-    </div>
-  );
-}
-
-/* ── Corner HUD bracket ───────────────────────────────────────────────── */
-function Bracket({ pos, accent, active }: {
-  pos: "tl" | "tr" | "bl" | "br";
-  accent: string;
-  active: boolean;
-}) {
-  const top    = pos.startsWith("t") ? 14 : undefined;
-  const bottom = pos.startsWith("b") ? 14 : undefined;
-  const left   = pos.endsWith("l")   ? 14 : undefined;
-  const right  = pos.endsWith("r")   ? 14 : undefined;
-  const op = active ? 0.75 : 0.30;
-  return (
-    <div style={{
-      position:    "absolute",
-      top, bottom, left, right,
-      width:       20, height: 20,
-      borderTop:    pos.startsWith("t") ? `1.5px solid rgba(${accent},${op})` : undefined,
-      borderBottom: pos.startsWith("b") ? `1.5px solid rgba(${accent},${op})` : undefined,
-      borderLeft:   pos.endsWith("l")   ? `1.5px solid rgba(${accent},${op})` : undefined,
-      borderRight:  pos.endsWith("r")   ? `1.5px solid rgba(${accent},${op})` : undefined,
-      transition:  "border-color 0.35s",
-      pointerEvents: "none",
-    }} />
-  );
-}
-
-/* ── Card data ────────────────────────────────────────────────────────── */
-const CARDS = [
-  {
-    num: 10, suffix: "+", tag: "DELIVERED",
-    label: "Products",
-    sub: "Across 8 industries",
-    desc: "Enterprise-grade products shipped across insurance, retail, healthcare, and logistics — each engineered for real-world scale and security.",
-    accent: "220,220,228",
-  },
-  {
-    num: 300, suffix: "+", tag: "WORLDWIDE",
-    label: "Customers",
-    sub: "Sri Lanka & beyond",
-    desc: "Trusted by fast-growing startups and established enterprises worldwide. Every partnership is built on results, transparency, and long-term trust.",
-    accent: "190,190,200",
-  },
-  {
-    num: 5, suffix: "+", tag: "EXPERIENCE",
-    label: "Years",
-    sub: "Building enterprise systems",
-    desc: "Half a decade engineering distributed systems, cloud-native architecture, and mobile platforms that scale with ambition.",
-    accent: "210,210,220",
-  },
-  {
-    num: 99, suffix: "%", tag: "VERIFIED",
-    label: "Satisfaction",
-    sub: "Measured post-delivery",
-    desc: "Post-delivery scores and long-term retention rates confirm every project ends with a client who recommends us.",
-    accent: "200,200,212",
-  },
-];
-
-/* ── 3-D holographic stat card ────────────────────────────────────────── */
-function StatCard({ card, delay }: { card: typeof CARDS[0]; delay: number }) {
-  const { num, suffix, tag, label, sub, desc, accent } = card;
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [hovered, setHovered] = useState(false);
-  const [tilt, setTilt]       = useState({ x: 0, y: 0 });
-  /* inner spotlight tracks mouse within card */
-  const [spot, setSpot]       = useState({ x: 50, y: 30 });
-
-  const onMove = (e: React.MouseEvent) => {
-    const r = cardRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const cx = (e.clientX - r.left) / r.width;
-    const cy = (e.clientY - r.top)  / r.height;
-    setTilt({ x: (cy - 0.5) * -13, y: (cx - 0.5) * 13 });
-    setSpot({ x: cx * 100, y: cy * 100 });
+  const onMove = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch") return;
+    const el = ref.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    el.style.setProperty("--rx", `${(0.5 - y) * 14}deg`);
+    el.style.setProperty("--ry", `${(x - 0.5) * 16}deg`);
+    el.style.setProperty("--mx", `${x * 100}%`);
+    el.style.setProperty("--my", `${y * 100}%`);
+  };
+  const onLeave = () => {
+    const el = ref.current; if (!el) return;
+    el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg");
   };
 
   return (
-    <Reveal direction="up" delay={delay} style={{ height: "100%" }}>
+    <Reveal direction={side === "l" ? "left" : "right"} delay={delay} style={{ height: "100%" }}>
       <div
-        ref={cardRef}
-        className="stat-card"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => { setHovered(false); setTilt({ x: 0, y: 0 }); setSpot({ x: 50, y: 30 }); }}
-        onMouseMove={onMove}
-        style={{
-          position:      "relative",
-          borderRadius:  20,
-          overflow:      "hidden",
-          background:    `linear-gradient(155deg, rgba(4,9,26,0.72) 0%, rgba(2,5,18,0.76) 100%)`,
-          border:        `1px solid rgba(${accent},${hovered ? 0.48 : 0.16})`,
-          padding:       "clamp(26px,2.8vw,38px) clamp(22px,2.4vw,34px)",
-          transform:     hovered
-            ? `perspective(1100px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) scale3d(1.028,1.028,1.028)`
-            : "perspective(1100px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)",
-          transition:    hovered
-            ? "transform 0.09s ease-out, border-color 0.30s, box-shadow 0.30s"
-            : "transform 0.60s cubic-bezier(0.16,1,0.3,1), border-color 0.30s, box-shadow 0.30s",
-          boxShadow:     hovered
-            ? `0 44px 130px rgba(0,0,0,0.94), 0 0 90px rgba(${accent},0.12), inset 0 1px 0 rgba(${accent},0.20)`
-            : `0 22px 75px rgba(0,0,0,0.78), 0 0 50px rgba(${accent},0.05), inset 0 1px 0 rgba(${accent},0.08)`,
-          height:        "100%",
-          minHeight:     400,
-          display:       "flex",
-          flexDirection: "column",
-          cursor:        "default",
-          willChange:    "transform",
-        }}
+        ref={ref} className="tcard" onPointerMove={onMove} onPointerLeave={onLeave}
+        style={{ ["--a" as string]: accent }}
       >
-        {/* Mouse-tracked inner spotlight — gives the card a 3-D illumination feel */}
-        <div style={{
-          position:     "absolute", inset: 0, pointerEvents: "none",
-          background:   `radial-gradient(circle at ${spot.x}% ${spot.y}%, rgba(${accent},${hovered ? 0.09 : 0.04}) 0%, transparent 55%)`,
-          transition:   hovered ? "none" : "background 0.6s",
-        }} />
+        <div className="tc-border" />
+        <div className="tc-glare" />
+        <div className="tc-scan" />
 
-        {/* Fine dot-grid texture */}
-        <div style={{
-          position:   "absolute", inset: 0, pointerEvents: "none",
-          backgroundImage: `radial-gradient(rgba(${accent},0.22) 1px, transparent 1px)`,
-          backgroundSize: "28px 28px",
-          opacity:    hovered ? 0.55 : 0.25, transition: "opacity 0.35s",
-        }} />
-
-        {/* Top accent glow bar */}
-        <div style={{
-          position:   "absolute", top: 0, left: 0, right: 0, height: 2,
-          background: `linear-gradient(90deg, transparent, rgba(${accent},0.92) 20%, rgba(${accent},0.92) 80%, transparent)`,
-          boxShadow:  hovered ? `0 0 24px rgba(${accent},0.65)` : `0 0 10px rgba(${accent},0.28)`,
-          transition: "box-shadow 0.30s", pointerEvents: "none",
-        }} />
-
-        {/* HUD corner brackets */}
-        <Bracket pos="tl" accent={accent} active={hovered} />
-        <Bracket pos="tr" accent={accent} active={hovered} />
-        <Bracket pos="bl" accent={accent} active={hovered} />
-        <Bracket pos="br" accent={accent} active={hovered} />
-
-        {/* Tag badge — top-right inside brackets */}
-        <div style={{
-          position:      "absolute",
-          top:           38,
-          right:         38,
-          padding:       "2px 8px",
-          borderRadius:  3,
-          background:    `rgba(${accent},0.09)`,
-          border:        `1px solid rgba(${accent},0.20)`,
-          fontSize:      8,
-          fontWeight:    700,
-          letterSpacing: ".14em",
-          color:         `rgba(${accent},0.65)`,
-          zIndex:        2,
-        }}>
-          {tag}
+        <div className="tc-top">
+          <span className="tc-tag">{tag}</span>
+          <Ring fill={fill} accent={accent} on={inView} />
         </div>
 
-        {/* ── Orbital ring system ── */}
-        <OrbitalRings accent={accent} num={num} suffix={suffix} />
-
-        {/* ── Text area below rings ── */}
-        <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column" }}>
-
-          {/* Stat name */}
-          <div style={{
-            fontFamily:    "var(--font-outfit)",
-            fontSize:      "clamp(18px,1.9vw,25px)",
-            fontWeight:    800,
-            letterSpacing: -0.5,
-            color:         "#fff",
-            marginBottom:  7,
-          }}>
-            {label}
-          </div>
-
-          {/* Sub-label */}
-          <div style={{
-            display:      "flex", alignItems: "center", gap: 6,
-            marginBottom: 14,
-            fontSize:     10, fontWeight: 700, textTransform: "uppercase",
-            letterSpacing: ".13em", color: `rgba(${accent},0.62)`,
-          }}>
-            <span style={{
-              width: 4, height: 4, borderRadius: "50%", flexShrink: 0,
-              background: `rgb(${accent})`,
-              boxShadow:  `0 0 6px rgba(${accent},0.82)`,
-            }} />
-            {sub}
-          </div>
-
-          {/* Separator */}
-          <div style={{ height: 1, background: `linear-gradient(90deg, rgba(${accent},0.28), transparent)`, marginBottom: 14 }} />
-
-          {/* Description */}
-          <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.35)", lineHeight: 1.76, margin: 0, marginTop: "auto" }}>
-            {desc}
-          </p>
+        <div className="tc-main">
+          <Counter target={num} suffix={suffix} inView={inView} />
+          <div className="tc-label">{label}</div>
+          <div className="tc-sub"><i />{sub}</div>
         </div>
 
-        {/* Bottom pulse bar */}
-        <div className="stat-bottom-bar" style={{
-          position:   "absolute", bottom: 0, left: 0, right: 0, height: 2,
-          background: `linear-gradient(90deg, transparent, rgba(${accent},${hovered ? 0.92 : 0.45}), transparent)`,
-          boxShadow:  `0 0 12px rgba(${accent},0.45)`,
-          transition: "background 0.30s",
-        }} />
+        <p className="tc-desc">{desc}</p>
+
+        <div className="tc-bars" aria-hidden>
+          {bars.map((h, i) => (
+            <b key={i} style={{ height: inView ? `${h}%` : "6%", transitionDelay: `${0.25 + i * 0.07}s` }} />
+          ))}
+        </div>
       </div>
     </Reveal>
   );
@@ -349,72 +117,103 @@ export default function Stats() {
   return (
     <section id="stats" style={{
       background: "transparent",
-      padding:    "clamp(80px,10vw,120px) clamp(24px,5vw,80px)",
+      padding:    "clamp(80px,10vw,120px) clamp(20px,5vw,80px)",
       position:   "relative", zIndex: 1, overflow: "hidden",
     }}>
-      {/* Ambient glow centred on starburst */}
-      <div style={{
-        position:     "absolute", top: "50%", left: "50%",
-        transform:    "translate(-50%,-50%)",
-        width: "78vw", height: "78vw", maxWidth: 1040, maxHeight: 1040,
-        borderRadius: "50%",
-        background:   "radial-gradient(circle, rgba(255,255,255,0.028) 0%, transparent 65%)",
-        pointerEvents: "none", zIndex: 0,
-      }} />
+      <div style={{ maxWidth: 1240, margin: "0 auto", position: "relative", zIndex: 1 }}>
 
-      <div style={{ maxWidth: "var(--max-w)", margin: "0 auto", position: "relative", zIndex: 1 }}>
-
-        {/* Header */}
         <Reveal direction="up">
-          <div style={{ marginBottom: "clamp(44px,5.5vw,72px)" }}>
-            <SectionLabel label="By The Numbers" />
+          <div style={{ marginBottom: "clamp(30px,4vw,56px)", textAlign: "center" }}>
+            <div style={{ display: "flex", justifyContent: "center" }}><SectionLabel label="By The Numbers" /></div>
             <h2 style={{
-              fontFamily: "var(--font-outfit)", fontSize: "clamp(30px,3.8vw,50px)",
+              fontFamily: "var(--font-outfit)", fontSize: "clamp(30px,4vw,54px)",
               fontWeight: 900, color: "var(--t1)", letterSpacing: -2, lineHeight: 1.08, marginBottom: 14,
             }}>
               Built on trust,{" "}
-              <span style={{ color: "var(--accent)" }}>driven by results</span>
+              <span style={{ background: "linear-gradient(90deg,#9fd0ff,#c3a6ff,#8cf0cb)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>
+                driven by results
+              </span>
             </h2>
-            <p style={{ fontSize: 14, color: "var(--t3)", lineHeight: 1.75, maxWidth: 500, margin: 0 }}>
+            <p style={{ fontSize: 14, color: "var(--t3)", lineHeight: 1.75, maxWidth: 520, margin: "0 auto" }}>
               Every number here is a commitment — to quality, scale, and the businesses that depend on what we build.
             </p>
           </div>
         </Reveal>
 
-        {/* Particle Earth lives here — ParticleSystem tracks this element */}
-        <div id="globe-stage" aria-hidden style={{
-          height: "clamp(300px, 58vw, 540px)", margin: "0 auto clamp(28px,4vw,48px)",
-          maxWidth: 760, pointerEvents: "none",
-        }} />
-
-        {/* 2 × 2 grid */}
-        <div className="stats-grid" style={{
-          display: "grid", gridTemplateColumns: "1fr 1fr",
-          gap: "clamp(16px,2vw,28px)", alignItems: "stretch",
-        }}>
-          {CARDS.map((card, i) => <StatCard key={card.label} card={card} delay={i * 0.10} />)}
+        {/* Orbit layout: [card card] · particle Earth · [card card] */}
+        <div className="orbit-layout">
+          <div id="globe-stage" aria-hidden className="globe-slot" />
+          <div className="ol-left">
+            <StatCard card={CARDS[0]} delay={0}    side="l" />
+            <StatCard card={CARDS[2]} delay={0.12} side="l" />
+          </div>
+          <div className="ol-right">
+            <StatCard card={CARDS[1]} delay={0.06} side="r" />
+            <StatCard card={CARDS[3]} delay={0.18} side="r" />
+          </div>
         </div>
-
       </div>
 
       <style>{`
-        @keyframes orbitCW  { from{transform:rotate(0deg)}    to{transform:rotate(360deg)}  }
-        @keyframes orbitCCW { from{transform:rotate(0deg)}    to{transform:rotate(-360deg)} }
-        @keyframes orbitGlow{ 0%,100%{opacity:0.38} 50%{opacity:1.0} }
-        @keyframes statBarPulse{ 0%,100%{opacity:0.24} 50%{opacity:0.78} }
+        .orbit-layout{ position:relative; display:grid; grid-template-columns: 1fr minmax(320px,1.25fr) 1fr; gap: clamp(14px,2vw,28px); align-items:stretch; min-height: 620px; }
+        .globe-slot{ position:absolute; left:50%; top:0; bottom:0; width:min(58%,720px); transform:translateX(-50%); pointer-events:none; }
+        .ol-left,.ol-right{ position:relative; z-index:2; display:grid; grid-template-rows:1fr 1fr; gap:clamp(14px,2vw,28px); }
+        .ol-left{ grid-column:1; } .ol-right{ grid-column:3; }
+        .ol-left > *:nth-child(2){ transform: translateX(clamp(0px,2.4vw,34px)); }
+        .ol-right > *:nth-child(1){ transform: translateX(calc(-1 * clamp(0px,2.4vw,34px))); }
 
-        .orbit-A     { animation: orbitCW   13s linear      infinite; }
-        .orbit-B     { animation: orbitCCW   7s linear      infinite; }
-        .orbit-C     { animation: orbitCW   4.2s linear     infinite; }
-        .orbit-glow  { animation: orbitGlow  3.0s ease-in-out infinite; }
-        .stat-bottom-bar { animation: statBarPulse 3.4s ease-in-out infinite; }
+        .tcard{ --rx:0deg; --ry:0deg; --mx:50%; --my:30%;
+          position:relative; height:100%; min-height:270px; border-radius:24px; padding:22px 22px 20px;
+          display:flex; flex-direction:column; overflow:hidden; isolation:isolate;
+          background:linear-gradient(155deg, rgba(22,26,40,.72), rgba(8,10,18,.62));
+          backdrop-filter:blur(14px) saturate(1.3); -webkit-backdrop-filter:blur(14px) saturate(1.3);
+          box-shadow:0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
+          transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
+          transform-style:preserve-3d; transition: transform .5s cubic-bezier(.16,1,.3,1), box-shadow .4s;
+          will-change:transform; }
+        .tcard:hover{ transition: transform .08s ease-out, box-shadow .4s; box-shadow:0 40px 110px rgba(0,0,0,.7), 0 0 70px rgba(var(--a),.22), inset 0 1px 0 rgba(255,255,255,.14); }
+        .tc-border{ position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none; z-index:3;
+          background:conic-gradient(from var(--ang,0deg), rgba(var(--a),.0), rgba(var(--a),.95) 18%, rgba(var(--a),.0) 38%, rgba(var(--a),.0) 62%, rgba(var(--a),.55) 80%, rgba(var(--a),0));
+          -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude;
+          animation:tcSpin 7s linear infinite; }
+        @property --ang{ syntax:'<angle>'; initial-value:0deg; inherits:false; }
+        @keyframes tcSpin{ to{ --ang:360deg; } }
+        .tc-glare{ position:absolute; inset:0; pointer-events:none; z-index:1; opacity:.0; transition:opacity .3s;
+          background:radial-gradient(420px circle at var(--mx) var(--my), rgba(var(--a),.22), transparent 55%); }
+        .tcard:hover .tc-glare{ opacity:1; }
+        .tc-scan{ position:absolute; left:0; right:0; height:90px; top:-90px; pointer-events:none; z-index:1;
+          background:linear-gradient(to bottom, transparent, rgba(var(--a),.10), transparent); animation:tcScan 6s ease-in-out infinite; }
+        @keyframes tcScan{ 0%{ top:-90px } 60%,100%{ top:110% } }
 
-        @media (max-width: 760px){
-          .stats-grid{ grid-template-columns: 1fr !important; }
+        .tc-top{ display:flex; justify-content:space-between; align-items:center; position:relative; z-index:2; transform:translateZ(30px); }
+        .tc-tag{ font-size:9px; font-weight:800; letter-spacing:.2em; color:rgb(var(--a)); background:rgba(var(--a),.1);
+          border:1px solid rgba(var(--a),.3); padding:5px 11px; border-radius:99px; }
+        .tc-ring-dot{ animation:tcPulse 2s ease-in-out infinite; transform-origin:center; }
+        @keyframes tcPulse{ 0%,100%{ opacity:.35; r:2.5 } 50%{ opacity:1; r:4 } }
+        .tc-main{ position:relative; z-index:2; margin-top:10px; transform:translateZ(55px); }
+        .tc-num{ display:flex; align-items:baseline; font-family:var(--font-outfit); font-weight:900; font-size:clamp(54px,5.4vw,78px);
+          line-height:1; letter-spacing:-3px; color:#fff; text-shadow:0 0 38px rgba(var(--a),.55); }
+        .tc-suffix{ font-size:.38em; letter-spacing:0; color:rgb(var(--a)); margin-left:3px; }
+        .tc-label{ font-family:var(--font-outfit); font-weight:800; font-size:clamp(16px,1.5vw,20px); color:#fff; margin-top:8px; letter-spacing:-.3px; }
+        .tc-sub{ display:flex; align-items:center; gap:7px; margin-top:6px; font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:rgba(var(--a),.8); }
+        .tc-sub i{ width:5px; height:5px; border-radius:50%; background:rgb(var(--a)); box-shadow:0 0 8px rgb(var(--a)); animation:tcPulse2 1.8s infinite; }
+        @keyframes tcPulse2{ 50%{ opacity:.3 } }
+        .tc-desc{ position:relative; z-index:2; margin:12px 0 0; font-size:12.5px; line-height:1.65; color:rgba(255,255,255,.5); transform:translateZ(18px); }
+        .tc-bars{ position:relative; z-index:2; margin-top:auto; padding-top:14px; height:62px; display:flex; align-items:flex-end; gap:6px; transform:translateZ(10px); }
+        .tc-bars b{ flex:1; border-radius:4px 4px 1px 1px; min-height:3px; transition:height 1.3s cubic-bezier(.16,1,.3,1);
+          background:linear-gradient(to top, rgba(var(--a),.15), rgba(var(--a),.85)); box-shadow:0 0 12px rgba(var(--a),.25); }
+
+        @media (max-width: 1000px){
+          .orbit-layout{ display:block; min-height:0; }
+          .globe-slot{ position:relative; left:auto; top:auto; bottom:auto; transform:none; width:100%; height:clamp(300px,82vw,520px); margin-bottom:18px; }
+          .ol-left,.ol-right{ grid-template-rows:none; grid-template-columns:1fr 1fr; margin-bottom:clamp(14px,2vw,22px); }
+          .ol-left > *, .ol-right > *{ transform:none !important; }
         }
-        @media (max-width: 520px){
-          .stats-grid .stat-card{ min-height: 340px !important; padding: 24px 22px !important; }
+        @media (max-width: 560px){
+          .ol-left,.ol-right{ grid-template-columns:1fr; }
+          .tcard{ min-height:240px; }
         }
+        @media (prefers-reduced-motion: reduce){ .tc-border,.tc-scan{ animation:none } }
       `}</style>
     </section>
   );

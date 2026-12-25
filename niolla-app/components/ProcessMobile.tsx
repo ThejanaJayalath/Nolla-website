@@ -126,7 +126,7 @@ function Tunnel({ shared }: { shared: React.MutableRefObject<Shared> }) {
 }
 
 /* ═════════════ section ═════════════ */
-export default function ProcessMobile({ steps }: { steps: MobileStep[] }) {
+export default function ProcessMobile({ steps, wide = false }: { steps: MobileStep[]; wide?: boolean }) {
   const N = steps.length;
   const TOTAL = PRE + N * PER;              // scroll units
   const heightSvh = (TOTAL + 1) * 100;      // + one screen for the pinned stage
@@ -197,6 +197,9 @@ export default function ProcessMobile({ steps }: { steps: MobileStep[] }) {
       ref={sectionRef}
       style={{ height: `${heightSvh}svh`, position: "relative", background: "#050505", zIndex: 2 }}
     >
+      {/* soft entry / exit so the dedicated wormhole fades in from the particle page */}
+      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: "-22vh", height: "22vh", pointerEvents: "none", background: "linear-gradient(to bottom, rgba(5,5,5,0), #050505)" }} />
+      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: "-22vh", height: "22vh", pointerEvents: "none", background: "linear-gradient(to top, rgba(5,5,5,0), #050505)" }} />
       <div style={{
         position: "sticky", top: 0, height: "100svh", overflow: "hidden",
         perspective: "820px", perspectiveOrigin: "50% 46%",
@@ -280,7 +283,7 @@ export default function ProcessMobile({ steps }: { steps: MobileStep[] }) {
             <div
               key={s.n}
               style={{
-                position: "absolute", left: "50%", top: "44%", width: "min(88vw, 460px)",
+                position: "absolute", left: "50%", top: "44%", width: wide ? "min(86vw, 640px)" : "min(88vw, 460px)",
                 transform: `translate(-50%, -50%) translate3d(0,0,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${sc})`,
                 opacity: op, filter: blur > 0.1 ? `blur(${blur}px)` : undefined,
                 willChange: "transform, opacity", zIndex: 5 + i, pointerEvents: "none",
@@ -311,7 +314,7 @@ export default function ProcessMobile({ steps }: { steps: MobileStep[] }) {
 
                 <div style={{
                   position: "relative", fontFamily: "var(--font-outfit)", fontWeight: 900, lineHeight: .95,
-                  fontSize: "clamp(84px, 26vw, 116px)", letterSpacing: "-0.05em", margin: "14px 0 6px",
+                  fontSize: wide ? "clamp(100px, 11vw, 150px)" : "clamp(84px, 26vw, 116px)", letterSpacing: "-0.05em", margin: "14px 0 6px",
                   color: "transparent", WebkitTextStroke: `1.5px rgba(${a},.7)`,
                   filter: `drop-shadow(0 0 22px rgba(${a},.4))`,
                 }}>{s.n}</div>
@@ -320,7 +323,7 @@ export default function ProcessMobile({ steps }: { steps: MobileStep[] }) {
                   position: "relative", fontFamily: "var(--font-outfit)", fontSize: "clamp(26px, 7.6vw, 32px)",
                   fontWeight: 900, color: "#fff", letterSpacing: -.8, marginBottom: 10,
                 }}>{s.title}</h3>
-                <p style={{ position: "relative", fontSize: 13.5, lineHeight: 1.7, color: "rgba(255,255,255,.72)" }}>
+                <p style={{ position: "relative", fontSize: wide ? 15.5 : 13.5, lineHeight: 1.7, color: "rgba(255,255,255,.72)" }}>
                   {s.desc}
                 </p>
 

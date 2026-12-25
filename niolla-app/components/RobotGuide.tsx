@@ -73,8 +73,12 @@ export default function RobotGuide() {
     window.addEventListener("resize", resize);
 
     /* pointer */
-    const ptr = { x: 0, y: 0, last: -1e9, has: false };
-    const setPtr = (e: PointerEvent) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.last = performance.now(); ptr.has = true; };
+    const ptr = { x: 0, y: 0, last: -1e9, has: false, still: performance.now(), visiting: false, vx: 0, vy: 0 };
+    const setPtr = (e: PointerEvent) => {
+      const now = performance.now();
+      if (Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) > 6) ptr.still = now;   // moved → not idle
+      ptr.x = e.clientX; ptr.y = e.clientY; ptr.last = now; ptr.has = true;
+    };
     window.addEventListener("pointermove", setPtr, { passive: true });
     window.addEventListener("pointerdown", setPtr, { passive: true });
     const leave = () => { ptr.has = false; };
@@ -148,11 +152,22 @@ export default function RobotGuide() {
       const S = scaleNow();
 
       /* ── where should the bot be? ── */
-      const following = ptr.has && now - ptr.last < 6000 && !busy;
+      /* Visit the cursor only after it has sat still for IDLE_MS (default 30 s) */
+      const idleMs = (window as unknown as { __robotIdleMs?: number }).__robotIdleMs ?? 30000;
+      if (!ptr.visiting && ptr.has && !busy && now - ptr.still > idleMs) {
+        ptr.visiting = true; ptr.vx = ptr.x; ptr.vy = ptr.y;
+        setSay("How can I help you? 👋");
+        setTimeout(() => setSay(s => (s === "How can I help you? 👋" ? null : s)), 7000);
+      }
+      if (ptr.visiting && (!ptr.has || Math.hypot(ptr.x - ptr.vx, ptr.y - ptr.vy) > 60)) {
+        ptr.visiting = false; ptr.still = now;
+        setSay(s => (s === "How can I help you? 👋" ? null : s));
+      }
+      const following = ptr.visiting && !busy;
       let tx: number, ty: number;
       if (following) {
         const side = ptr.x > 190 ? -1 : 1;
-        tx = ptr.x + side * 84 * S; ty = ptr.y - 30 * S;
+        tx = ptr.x + side * 70 * S; ty = ptr.y - 22 * S;
       } else {
         const doc = Math.max(1, document.documentElement.scrollHeight - vh);
         const p = Math.min(1, Math.max(0, window.scrollY / doc));
@@ -162,7 +177,7 @@ export default function RobotGuide() {
       tx = Math.min(vw - 52 * S, Math.max(52 * S, tx));
       ty = Math.min(vh - 70 * S, Math.max(80 * S, ty));
       const dx = tx - bot.x, dy = ty - bot.y, dist = Math.hypot(dx, dy);
-      const speed = busy ? 0 : Math.min(following ? 760 : 320, dist * 3.2);
+      const speed = busy ? 0 : Math.min(following ? 900 : 320, dist * 3.2);
       const nvx = dist > 1 ? (dx / dist) * speed : 0, nvy = dist > 1 ? (dy / dist) * speed : 0;
       bot.vx += (nvx - bot.vx) * Math.min(1, dt * 9); bot.vy += (nvy - bot.vy) * Math.min(1, dt * 9);
       bot.x += bot.vx * dt; bot.y += bot.vy * dt;
@@ -176,8 +191,8 @@ export default function RobotGuide() {
       anim.leg = walking ? Math.sin(bot.swing + Math.PI) * amp * 0.8 : 0;
       anim.bob = walking ? Math.abs(Math.sin(bot.swing)) * -4.5 : Math.sin(t * 2.2) * 1.6;
       bot.lean += ((Math.max(-1, Math.min(1, bot.vx / 420))) - bot.lean) * Math.min(1, dt * 7);
-      const gx = ptr.has ? Math.max(-1, Math.min(1, (ptr.x - bot.x) / 300)) : Math.sin(t * 0.6) * 0.4;
-      const gy = ptr.has ? Math.max(-1, Math.min(1, (ptr.y - bot.y) / 300)) : 0;
+      const gx = ptr.visiting ? Math.max(-1, Math.min(1, (ptr.x - bot.x) / 300)) : Math.sin(t * 0.6) * 0.4;
+      const gy = ptr.visiting ? Math.max(-1, Math.min(1, (ptr.y - bot.y) / 300)) : 0;
       bot.look += (gx - bot.look) * Math.min(1, dt * 8); bot.lookY += (gy - bot.lookY) * Math.min(1, dt * 8);
       anim.headTilt = bot.look * 0.16 + bot.lean * 0.08;
       bot.nextBlink -= dt; if (bot.nextBlink < 0) { bot.blink = 1; bot.nextBlink = 2 + Math.random() * 3; }
@@ -258,8 +273,8 @@ export default function RobotGuide() {
     };
     raf = requestAnimationFrame(loop);
 
-    const hi = setTimeout(() => setSay("Hi! Move your mouse 👋"), 3500);
-    const bye = setTimeout(() => setSay(s => (s === "Hi! Move your mouse 👋" ? null : s)), 9500);
+    const hi = setTimeout(() => setSay("Hi! I'm the NIOLLA bot 👋"), 3500);
+    const bye = setTimeout(() => setSay(s => (s === "Hi! I'm the NIOLLA bot 👋" ? null : s)), 9500);
     return () => {
       cancelAnimationFrame(raf); clearTimeout(hi); clearTimeout(bye);
       window.removeEventListener("resize", resize);
