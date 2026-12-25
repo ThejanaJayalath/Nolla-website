@@ -34,10 +34,13 @@ const ITEMS = [
   { n: "Milk powder", p: 1980, e: "🥛" },       { n: "Bath soap x3", p: 870, e: "🧼" },
 ];
 function PosDemo() {
-  const { ref, step } = useLoop(9, 900);       // 1-4 scan · 5 total · 6 paid · 7 bill leaves · 8 reset
+  const { ref, step } = useLoop(9, 900);       // 1-4 scan · 5 total · 6 paid · 7 bill torn off · 8 reset
   const shown = step >= 1 && step <= 7 ? Math.min(step, 4) : 0;
   const total = ITEMS.slice(0, shown).reduce((a, b) => a + b.p, 0);
   const paid = step >= 6 && step <= 7, out = step === 7;
+  const printing = step >= 1 && step <= 5;
+  /* paper height grows as the printer pushes the bill out */
+  const paperH = step === 0 || step === 8 ? 44 : 78 + shown * 26 + (step >= 5 ? 34 : 0);
   return (
     <div ref={ref} className="sc-dev sc-pos">
       <div className="sc-bar"><i /><i /><i /><span>NIOLLA POS · Counter 1</span></div>
@@ -51,16 +54,22 @@ function PosDemo() {
           ))}
         </div>
         <div className="sc-bill-wrap">
-          <div className="sc-bill" style={{ transform: out ? "translate(40%, 120%) rotate(8deg)" : "none", opacity: out || step === 8 ? 0 : 1 }}>
-            <div className="sc-bill-h">INV-1042 <small>MMM Stores</small></div>
-            {ITEMS.slice(0, shown).map(it => (
-              <div key={it.n} className="sc-line"><span>{it.n}</span><b>{fmt(it.p)}</b></div>
-            ))}
-            {shown === 0 && <div className="sc-empty">Scan a product…</div>}
-            <div className="sc-total"><span>Total</span><b>Rs {fmt(total)}</b></div>
-            {paid && <div className="sc-stamp">PAID ✓</div>}
+          <div className="sc-printer">
+            <i className={printing ? "on" : ""} />
+            <span>{printing ? "PRINTING…" : step >= 6 && step <= 7 ? "BILL PRINTED ✓" : "READY"}</span>
+            <u className="sc-slot" />
           </div>
-          <div className="sc-bag" style={{ opacity: out ? 1 : 0, transform: out ? "translateY(0) scale(1)" : "translateY(30px) scale(.6)" }}>🖨️<small>Bill printed</small></div>
+          <div className="sc-paper" style={{ height: paperH, transform: out ? "translateY(130px) rotate(5deg)" : "none", opacity: out || step === 8 ? 0 : 1 }}>
+            <div className="sc-bill">
+              <div className="sc-bill-h">INV-1042 <small>MMM Stores</small></div>
+              {ITEMS.slice(0, shown).map(it => (
+                <div key={it.n} className="sc-line"><em className="sc-drop">{it.e}</em><span>{it.n}</span><b>{fmt(it.p)}</b></div>
+              ))}
+              {shown === 0 && <div className="sc-empty">Scan a product…</div>}
+              {step >= 5 && <div className="sc-total"><span>Total</span><b>Rs {fmt(total)}</b></div>}
+              {paid && <div className="sc-stamp">PAID ✓</div>}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -259,16 +268,21 @@ export default function Showcase() {
         .sc-tile.done{ opacity:.55 }
         .sc-beam{ position:absolute; left:0; right:0; height:2px; background:#5cf2d6; box-shadow:0 0 14px #5cf2d6; animation:scBeam .8s ease-in-out; }
         @keyframes scBeam{ 0%{ top:0 } 100%{ top:100% } }
-        .sc-bill-wrap{ position:relative; }
-        .sc-bill{ position:relative; background:#f6f7fb; color:#111522; border-radius:12px; padding:12px 14px; height:100%; box-shadow:0 16px 40px rgba(0,0,0,.5); transition:transform .9s cubic-bezier(.6,.05,.3,1), opacity .6s; font-size:11px; overflow:hidden; }
+        .sc-bill-wrap{ position:relative; display:flex; flex-direction:column; align-items:center; }
+        .sc-printer{ position:relative; z-index:2; width:100%; display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:12px 12px 6px 6px; background:linear-gradient(180deg,#2b3142,#1a1e2b); border:1px solid rgba(255,255,255,.14); box-shadow:0 8px 22px rgba(0,0,0,.45) }
+        .sc-printer i{ width:8px; height:8px; border-radius:50%; background:#3a4258; transition:all .3s } .sc-printer i.on{ background:#5cf2d6; box-shadow:0 0 12px #5cf2d6; animation:scBlink .5s infinite }
+        .sc-printer span{ font-size:9.5px; font-weight:800; letter-spacing:.14em; color:rgba(255,255,255,.65) }
+        .sc-slot{ position:absolute; left:10px; right:10px; bottom:-3px; height:5px; border-radius:3px; background:#05070d; box-shadow:0 1px 0 rgba(255,255,255,.1) }
+        .sc-paper{ position:relative; width:calc(100% - 26px); margin-top:-2px; overflow:hidden; transition:height .85s cubic-bezier(.5,.05,.25,1), transform .9s cubic-bezier(.6,.05,.3,1), opacity .6s; filter:drop-shadow(0 14px 18px rgba(0,0,0,.5)) }
+        .sc-bill{ background:#f6f7fb; color:#111522; border-radius:0 0 10px 10px; padding:10px 12px 12px; font-size:11px; min-height:100%; position:relative; clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),96% 100%,92% calc(100% - 6px),88% 100%,84% calc(100% - 6px),80% 100%,76% calc(100% - 6px),72% 100%,68% calc(100% - 6px),64% 100%,60% calc(100% - 6px),56% 100%,52% calc(100% - 6px),48% 100%,44% calc(100% - 6px),40% 100%,36% calc(100% - 6px),32% 100%,28% calc(100% - 6px),24% 100%,20% calc(100% - 6px),16% 100%,12% calc(100% - 6px),8% 100%,4% calc(100% - 6px),0 100%) }
         .sc-bill-h{ font-weight:900; font-size:12px; display:flex; justify-content:space-between; border-bottom:1px dashed #b9bdd0; padding-bottom:7px; margin-bottom:6px } .sc-bill-h small{ font-weight:600; color:#6b7088 }
-        .sc-line{ display:flex; justify-content:space-between; padding:3px 0; animation:scIn .45s var(--ease) both; } .sc-line b{ font-weight:800 }
+        .sc-line{ display:flex; align-items:center; gap:6px; padding:3px 0; animation:scIn .5s var(--ease) both; } .sc-line span{ flex:1 } .sc-line b{ font-weight:800 } .sc-drop{ font-style:normal; font-size:13px; animation:scDrop .7s cubic-bezier(.3,1.4,.5,1) both }
+        @keyframes scDrop{ 0%{ transform:translateY(-70px) scale(.3) rotate(-30deg); opacity:0 } 70%{ opacity:1 } 100%{ transform:none } }
         @keyframes scIn{ from{ opacity:0; transform:translateX(24px) } to{ opacity:1; transform:none } }
         .sc-empty{ color:#8a8fa6; padding:14px 0; text-align:center }
-        .sc-total{ position:absolute; left:14px; right:14px; bottom:12px; display:flex; justify-content:space-between; font-size:13px; font-weight:900; border-top:2px solid #111522; padding-top:7px; }
-        .sc-stamp{ position:absolute; right:12px; bottom:44px; color:#12a37f; border:3px solid #12a37f; border-radius:8px; padding:4px 12px; font-weight:900; font-size:18px; transform:rotate(-12deg); animation:scStamp .45s var(--ease) both; }
+        .sc-total{ display:flex; justify-content:space-between; font-size:13px; font-weight:900; border-top:2px solid #111522; padding-top:7px; margin-top:8px; animation:scIn .45s var(--ease) both }
+        .sc-stamp{ position:absolute; right:12px; bottom:36px; color:#12a37f; border:3px solid #12a37f; border-radius:8px; padding:4px 12px; font-weight:900; font-size:18px; transform:rotate(-12deg); animation:scStamp .45s var(--ease) both; }
         @keyframes scStamp{ from{ transform:rotate(-12deg) scale(2.2); opacity:0 } to{ transform:rotate(-12deg) scale(1); opacity:1 } }
-        .sc-bag{ position:absolute; left:50%; top:30%; margin-left:-40px; width:80px; text-align:center; font-size:46px; transition:all .8s var(--ease); } .sc-bag small{ display:block; font-size:10px; font-weight:800; color:rgb(92,242,214); letter-spacing:.06em }
         /* distribution / erp shared svg */
         .sc-dist-body,.sc-erp-body{ height:calc(100% - 38px); display:flex; flex-direction:column; }
         .sc-map{ flex:1; width:100%; min-height:0 }
@@ -304,7 +318,7 @@ export default function Showcase() {
         .sc-lead b{ font-size:11.5px; color:#fff } .sc-lead span{ font-size:9.5px; color:rgba(255,255,255,.6) } .sc-lead em{ font-size:10.5px; font-style:normal; font-weight:800; color:#ffb3cb }
         @media (max-width:900px){ .sc-row,.sc-row.rev{ grid-template-columns:1fr } .sc-row.rev .sc-text{ order:0 } .sc-dev,.sc-row.rev .sc-dev{ transform:none } }
         @media (max-width:520px){ .sc-row{ padding:16px !important; gap:18px } .sc-row .sc-text h3{ font-size:26px !important } .sc-row .sc-text p{ font-size:13.5px !important }
-          .sc-bag{ left:auto; right:6px; top:-4px; margin:0; width:auto; font-size:24px; z-index:3 } .sc-bag small{ display:none } .sc-bill-h small{ display:none } .sc-bill{ min-height:150px } .sc-stamp{ font-size:14px; bottom:40px }
+          .sc-bill-h small{ display:none } .sc-stamp{ font-size:14px; bottom:34px } .sc-pos.sc-dev{ height:410px }
           .sc-phone{ height:300px } .sc-dev{ height:340px }
           .sc-dev{ height:330px } .sc-erp.sc-dev{ height:400px } .sc-erp .sc-map{ flex:none; height:215px } .sc-erp-foot{ padding:0 12px 12px } .sc-toast{ font-size:11px; padding:8px 10px }
           .sc-dist.sc-dev{ height:360px } .sc-dist .sc-map{ flex:none; height:210px }

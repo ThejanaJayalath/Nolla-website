@@ -73,6 +73,57 @@ export default function MdmDemo() {
     { k: "code", label: "Unlock code", I: KeyRound, tone: "150,130,255" },
   ];
 
+  const btnsEl = (
+  <div className="mdm-btns">
+    {BTN.map(({ k, label, I, tone }) => (
+      <button key={k} onClick={() => send(k)} disabled={!!busy} className={`mdm-btn ${hint && k === "lock" ? "hint" : ""}`} style={{ ["--t" as string]: tone }}>
+        <I size={15} strokeWidth={2.2} /> {label}
+        {busy === k && <u className="mdm-spin" />}
+      </button>
+    ))}
+  </div>
+  );
+  const logEl = (
+  <div className="mdm-log">
+    <div className="mdm-log-h"><Send size={12} /> Command log {busy && <em>sending…</em>}</div>
+    {logs.map(l => (
+      <div key={l.id} className={`mdm-l ${l.ok ? "" : "bad"}`}><time>{l.t}</time><span>{l.text}</span></div>
+    ))}
+  </div>
+  );
+  const phoneEl = (
+  <div className={`mdm-phone ${shake ? "shake" : ""}`} key={`p${shake}`}>
+    <div className="mdm-notch" />
+    <div className={`mdm-screen ${locked ? "is-locked" : ""}`}>
+      <div className="mdm-status"><span>{clock}</span><span style={{ display: "flex", gap: 5 }}><Wifi size={11} /><Battery size={12} /></span></div>
+
+      {/* home */}
+      <div className="mdm-home" style={{ opacity: locked || code ? 0 : 1, transform: locked || code ? "scale(.94)" : "none" }}>
+        <div className="mdm-time">{clock}</div>
+        <div className="mdm-sub">{mode === "temp" ? `Unlocked · ${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m left` : "Phone is working normally"}</div>
+        <div className="mdm-apps">{["📞", "💬", "📷", "🗺️", "🎵", "🛒", "⚙️", "📧"].map((e, i) => <span key={i} style={{ animationDelay: `${i * 60}ms` }}>{e}</span>)}</div>
+      </div>
+
+      {/* locked */}
+      <div className="mdm-lock" style={{ opacity: locked ? 1 : 0, pointerEvents: locked ? "auto" : "none" }}>
+        <div className="mdm-padlock"><Lock size={34} strokeWidth={2.2} /></div>
+        <h4>Device locked</h4>
+        <p>Your instalment payment is overdue. Please contact MMM Stores to unlock your phone.</p>
+        <div className="mdm-pay">Pay now · Rs 7,500</div>
+        <div className="mdm-scan" />
+      </div>
+
+      {/* unlock code keypad */}
+      <div className="mdm-code" style={{ opacity: code ? 1 : 0, pointerEvents: "none" }}>
+        <KeyRound size={26} />
+        <h4>Enter unlock code</h4>
+        <div className="mdm-dig">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} className={digits[i] ? "on" : ""}>{digits[i] ?? ""}</i>)}</div>
+        <div className="mdm-keys">{[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map((k, i) => <span key={i} className={digits.includes(String(k)) && k !== "" ? "hit" : ""}>{k}</span>)}</div>
+      </div>
+    </div>
+  </div>
+  );
+
   return (
     <section id="mdm" style={{ position: "relative", zIndex: 1, background: "transparent", padding: "clamp(80px,10vw,130px) clamp(18px,5vw,80px)" }}>
       <div style={{ maxWidth: 1240, margin: "0 auto" }}>
@@ -88,7 +139,28 @@ export default function MdmDemo() {
           </div>
         </Reveal>
 
-        <div className="mdm-grid">
+        {/* phones: one compact card — phone and commands side by side, everything on one screen */}
+        <div className="mdm-mobile">
+          <div className="g3d" style={{ ["--a" as string]: "150,130,255", padding: 14 }}>
+            <div className="mdm-m-top">
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-outfit)", fontWeight: 800, fontSize: 15, color: "#fff" }}>
+                <span className="mdm-ico" style={{ width: 28, height: 28 }}><ShieldCheck size={15} /></span> NIOLLA MDM
+              </div>
+              <span className="mdm-live"><i /> Live</span>
+            </div>
+            <div className="mdm-m-row">
+              <div className="mdm-m-phone">{phoneEl}</div>
+              <div className="mdm-m-side">
+                <div className="mdm-m-dev"><b>Samsung Galaxy S21</b>
+                  <span className={`mdm-pill ${locked ? "bad" : mode === "temp" ? "warn" : "ok"}`}>{locked ? "Locked" : mode === "temp" ? "Temp unlock" : "Unlocked"}</span></div>
+                {btnsEl}
+              </div>
+            </div>
+            {logEl}
+          </div>
+        </div>
+
+        <div className="mdm-grid mdm-desktop">
           {/* ── console ── */}
           <Reveal direction="left">
             <Tilt max={4}>
@@ -110,21 +182,9 @@ export default function MdmDemo() {
 
                 <div className="mdm-row"><span>Auto-lock</span><b>{mode === "temp" ? "Sun, 10:00" : "12 Dec 2026, 10:00"}</b></div>
 
-                <div className="mdm-btns">
-                  {BTN.map(({ k, label, I, tone }) => (
-                    <button key={k} onClick={() => send(k)} disabled={!!busy} className={`mdm-btn ${hint && k === "lock" ? "hint" : ""}`} style={{ ["--t" as string]: tone }}>
-                      <I size={15} strokeWidth={2.2} /> {label}
-                      {busy === k && <u className="mdm-spin" />}
-                    </button>
-                  ))}
-                </div>
+                {btnsEl}
 
-                <div className="mdm-log">
-                  <div className="mdm-log-h"><Send size={12} /> Command log {busy && <em>sending…</em>}</div>
-                  {logs.map(l => (
-                    <div key={l.id} className={`mdm-l ${l.ok ? "" : "bad"}`}><time>{l.t}</time><span>{l.text}</span></div>
-                  ))}
-                </div>
+                {logEl}
               </div>
             </Tilt>
           </Reveal>
@@ -133,36 +193,7 @@ export default function MdmDemo() {
           <Reveal direction="right" delay={0.1}>
             <div className="mdm-stage">
               <div className="mdm-aura" style={{ background: locked ? "radial-gradient(circle, rgba(255,70,100,.35), transparent 65%)" : "radial-gradient(circle, rgba(130,110,255,.35), transparent 65%)" }} />
-              <div className={`mdm-phone ${shake ? "shake" : ""}`} key={`p${shake}`}>
-                <div className="mdm-notch" />
-                <div className={`mdm-screen ${locked ? "is-locked" : ""}`}>
-                  <div className="mdm-status"><span>{clock}</span><span style={{ display: "flex", gap: 5 }}><Wifi size={11} /><Battery size={12} /></span></div>
-
-                  {/* home */}
-                  <div className="mdm-home" style={{ opacity: locked || code ? 0 : 1, transform: locked || code ? "scale(.94)" : "none" }}>
-                    <div className="mdm-time">{clock}</div>
-                    <div className="mdm-sub">{mode === "temp" ? `Unlocked · ${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m left` : "Phone is working normally"}</div>
-                    <div className="mdm-apps">{["📞", "💬", "📷", "🗺️", "🎵", "🛒", "⚙️", "📧"].map((e, i) => <span key={i} style={{ animationDelay: `${i * 60}ms` }}>{e}</span>)}</div>
-                  </div>
-
-                  {/* locked */}
-                  <div className="mdm-lock" style={{ opacity: locked ? 1 : 0, pointerEvents: locked ? "auto" : "none" }}>
-                    <div className="mdm-padlock"><Lock size={34} strokeWidth={2.2} /></div>
-                    <h4>Device locked</h4>
-                    <p>Your instalment payment is overdue. Please contact MMM Stores to unlock your phone.</p>
-                    <div className="mdm-pay">Pay now · Rs 7,500</div>
-                    <div className="mdm-scan" />
-                  </div>
-
-                  {/* unlock code keypad */}
-                  <div className="mdm-code" style={{ opacity: code ? 1 : 0, pointerEvents: "none" }}>
-                    <KeyRound size={26} />
-                    <h4>Enter unlock code</h4>
-                    <div className="mdm-dig">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} className={digits[i] ? "on" : ""}>{digits[i] ?? ""}</i>)}</div>
-                    <div className="mdm-keys">{[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map((k, i) => <span key={i} className={digits.includes(String(k)) && k !== "" ? "hit" : ""}>{k}</span>)}</div>
-                  </div>
-                </div>
-              </div>
+              {phoneEl}
             </div>
           </Reveal>
         </div>
@@ -171,6 +202,24 @@ export default function MdmDemo() {
       <style>{`
         .mdm-grid{ display:grid; grid-template-columns:1.05fr .95fr; gap:clamp(20px,4vw,64px); align-items:center; }
         .mdm-grid > *{ min-width:0 }
+        .mdm-mobile{ display:none }
+        .mdm-m-top{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px }
+        .mdm-m-row{ display:grid; grid-template-columns:minmax(0,150px) 1fr; gap:12px; align-items:center }
+        .mdm-m-phone{ display:grid; place-items:center }
+        .mdm-m-phone .mdm-phone{ width:100%; border-radius:30px; padding:6px; animation:none }
+        .mdm-m-phone .mdm-screen{ border-radius:25px }
+        .mdm-m-phone .mdm-notch{ top:12px; width:46px; height:14px; margin-left:-23px }
+        .mdm-m-phone .mdm-status{ top:9px; left:14px; right:14px; font-size:8px }
+        .mdm-m-phone .mdm-time{ font-size:34px } .mdm-m-phone .mdm-home{ padding-top:20% } .mdm-m-phone .mdm-sub{ font-size:7.5px; padding:0 8px }
+        .mdm-m-phone .mdm-apps{ gap:6px; padding:0 10px; margin-bottom:9% } .mdm-m-phone .mdm-apps span{ font-size:11px; border-radius:8px }
+        .mdm-m-phone .mdm-lock{ padding:0 12px; gap:5px } .mdm-m-phone .mdm-padlock{ width:42px; height:42px } .mdm-m-phone .mdm-padlock svg{ width:20px; height:20px }
+        .mdm-m-phone .mdm-lock h4{ font-size:13px; margin-top:2px } .mdm-m-phone .mdm-lock p{ font-size:7.5px; line-height:1.4 } .mdm-m-phone .mdm-pay{ font-size:8px; padding:6px 10px; margin-top:3px }
+        .mdm-m-phone .mdm-code{ gap:7px } .mdm-m-phone .mdm-code h4{ font-size:9.5px } .mdm-m-phone .mdm-dig{ gap:3px } .mdm-m-phone .mdm-dig i{ width:14px; height:19px; font-size:9px; border-radius:5px }
+        .mdm-m-phone .mdm-keys{ gap:3px; width:84% } .mdm-m-phone .mdm-keys span{ padding:3px 0; font-size:8px; border-radius:6px }
+        .mdm-m-side{ display:flex; flex-direction:column; gap:10px; min-width:0 }
+        .mdm-m-dev{ display:flex; flex-direction:column; align-items:flex-start; gap:6px } .mdm-m-dev b{ color:#fff; font-size:13.5px; font-family:var(--font-outfit) }
+        .mdm-m-side .mdm-btns{ grid-template-columns:1fr; gap:7px } .mdm-m-side .mdm-btn{ justify-content:flex-start; padding:11px 12px; font-size:12px; border-radius:11px }
+        .mdm-mobile .mdm-log{ margin-top:12px; min-height:0 } .mdm-mobile .mdm-l:nth-of-type(n+4){ display:none }
         .mdm-console{ height:auto; gap:18px; }
         .mdm-ico{ width:34px; height:34px; border-radius:11px; display:grid; place-items:center; color:#cbbfff; background:rgba(150,130,255,.18); border:1px solid rgba(150,130,255,.4) }
         .mdm-live{ display:inline-flex; align-items:center; gap:7px; font-size:11px; font-weight:800; color:rgb(110,235,190); background:rgba(110,235,190,.1); border:1px solid rgba(110,235,190,.3); padding:4px 12px; border-radius:99px }
@@ -215,7 +264,7 @@ export default function MdmDemo() {
         .mdm-code{ justify-content:center; gap:14px; background:rgba(10,6,30,.82); backdrop-filter:blur(8px); text-align:center } .mdm-code h4{ font-family:var(--font-outfit); font-size:15px; font-weight:800 }
         .mdm-dig{ display:flex; gap:7px } .mdm-dig i{ width:28px; height:36px; border-radius:9px; display:grid; place-items:center; font-style:normal; font-weight:900; font-size:17px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); transition:all .25s } .mdm-dig i.on{ background:rgba(150,130,255,.4); border-color:#cbbfff; transform:translateY(-3px) }
         .mdm-keys{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:78% } .mdm-keys span{ padding:9px 0; border-radius:12px; background:rgba(255,255,255,.08); font-size:14px; font-weight:700; transition:background .2s } .mdm-keys span.hit{ background:rgba(150,130,255,.45) }
-        @media (max-width:900px){ .mdm-grid{ grid-template-columns:1fr; gap:14px } .mdm-grid > *:nth-child(2){ order:-1 } .mdm-stage{ min-height:0; padding:8px 0 4px } .mdm-phone{ transform:none; width:min(236px,64vw) } .mdm-aura{ width:340px; height:340px } }
+        @media (max-width:900px){ .mdm-desktop{ display:none } .mdm-mobile{ display:block } .mdm-grid{ grid-template-columns:1fr; gap:14px } .mdm-grid > *:nth-child(2){ order:-1 } .mdm-stage{ min-height:0; padding:8px 0 4px } .mdm-phone{ transform:none; width:min(236px,64vw) } .mdm-aura{ width:340px; height:340px } }
         @media (max-width:600px){
           .mdm-console{ padding:16px !important; gap:12px } .mdm-device{ padding:10px 0 } .mdm-device b{ font-size:15px }
           .mdm-btn{ padding:12px 8px; font-size:12px; gap:6px; border-radius:12px } .mdm-btns{ gap:8px }

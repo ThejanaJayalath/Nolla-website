@@ -41,25 +41,14 @@ export default function Tilt({
       return () => { st.removeEventListener("pointermove", move); st.removeEventListener("pointerleave", leave); cancelAnimationFrame(raf); };
     }
 
-    /* touch: scroll-linked rock */
-    let raf = 0;
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const r = st.getBoundingClientRect(), vh = window.innerHeight;
-        const t = Math.max(-1, Math.min(1, ((r.top + r.height / 2) - vh / 2) / (vh / 2)));
-        c.style.transform = `rotateX(${t * -7}deg) rotateY(${t * 2.5}deg) translateZ(${(1 - Math.abs(t)) * 18}px)`;
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+    /* touch: no 3-D tilt — it cost a layout read per card on every scroll frame and
+       broke hit-testing of buttons inside tilted cards; CSS flattens the stage instead */
+    return;
   }, [max]);
 
   return (
-    <div ref={stage} style={{ perspective: 1000, height: "100%", ...style }}>
-      <div ref={card} style={{
+    <div ref={stage} data-tilt-stage style={{ perspective: 1000, height: "100%", ...style }}>
+      <div ref={card} data-tilt-card style={{
         position: "relative", height: "100%", transformStyle: "preserve-3d",
         transition: "transform .35s cubic-bezier(.16,1,.3,1)", willChange: "transform",
       }}>
