@@ -259,13 +259,13 @@ function formTarget(id: FormId, i: number, t: number, w: number) {
       const y1 = y * Math.cos(tx) - z * Math.sin(tx), z1 = y * Math.sin(tx) + z * Math.cos(tx);
       _f.x = x * Math.cos(ty) + z1 * Math.sin(ty); _f.y = y1; _f.z = -x * Math.sin(ty) + z1 * Math.cos(ty); break;
     }
-    case "dna": {                                     // long horizontal double helix with base-pair rungs
+    case "dna": {                                     // tall vertical double helix with base-pair rungs
       const strand = i & 1, s2 = (i >> 1) / (COUNT / 2);
-      const x = (s2 - 0.5) * 21 * Math.max(0.7, Math.min(1.25, w));
-      const ang = s2 * 5.2 * Math.PI * 2 + t * 0.9 + strand * Math.PI;
-      const r = 1.55; let k = 1;
+      const y = (s2 - 0.5) * 12;
+      const ang = s2 * 4.6 * Math.PI * 2 + t * 0.9 + strand * Math.PI;
+      const r = 1.9 * Math.max(0.7, Math.min(1.2, w)); let k = 1;
       if (i % 9 === 0) k = (((i * 0.618) % 1) * 2 - 1);
-      _f.x = x; _f.y = r * Math.cos(ang) * k - 0.4; _f.z = r * Math.sin(ang) * k; break;
+      _f.x = r * Math.cos(ang) * k; _f.y = y; _f.z = r * Math.sin(ang) * k; break;
     }
     case "galaxy": {                                  // spiral galaxy with a bright core
       const u = ((i * 0.61803398875) % 1), arm = i % 3;
@@ -283,19 +283,24 @@ function formTarget(id: FormId, i: number, t: number, w: number) {
       const tl = 0.4, ct = Math.cos(tl), st = Math.sin(tl);
       _f.x = x; _f.y = y * ct - z * st; _f.z = y * st + z * ct; break;
     }
-    case "milky": {                                   // Milky Way (Kshirapathaya / Mandakini): a luminous band with a dense bulge
-      const u = ((i * 0.61803398875) % 1) * 2 - 1;     // along the band
-      const ww = Math.max(0.75, Math.min(1.3, w));
-      const x = u * 14.5 * ww;
-      const env = 0.35 + 1.9 * Math.exp(-(x * x) / (22 * ww));
-      const g = (((i * 0.7548776662) % 1) + ((i * 0.5698402909) % 1) + ((i * 0.3247179572) % 1)) / 3 - 0.5;   // ~gaussian
-      const g2 = (((i * 0.4142135623) % 1) + ((i * 0.2360679775) % 1)) / 2 - 0.5;
-      let y = g * 2.6 * env + 0.55 * Math.sin(x * 0.45 + t * 0.12) + 0.28 * Math.sin(x * 1.3 - t * 0.2);
-      /* dust lane splits the band */
-      y += Math.abs(g) < 0.045 ? (g > 0 ? 0.35 : -0.35) : 0;
-      const z = g2 * 3.2 * env - 1.5;
-      const a = -0.34 + Math.sin(t * 0.05) * 0.04, ca = Math.cos(a), sa = Math.sin(a);
-      _f.x = x * ca - y * sa + Math.sin(t * 0.08) * 0.4; _f.y = x * sa + y * ca; _f.z = z; break;
+    case "milky": {                                   // Mandakini: a spinning barred spiral galaxy, bright core, two main arms
+      const u = ((i * 0.61803398875) % 1), v = ((i * 0.7548776662) % 1), q = ((i * 0.5698402909) % 1);
+      const ww = Math.max(0.7, Math.min(1.3, w));
+      let x: number, y: number, z: number;
+      if (u < 0.2) {                                   // dense glowing bulge
+        const r = Math.pow(v, 1.7) * 1.7 * ww, a = q * Math.PI * 2 + t * 0.9 / (r + 0.5);
+        x = Math.cos(a) * r * 1.25; z = Math.sin(a) * r; y = (((i * 0.3247) % 1) - 0.5) * 0.9 * (1.4 - r / 2);
+      } else {                                         // logarithmic spiral arms, differential rotation
+        const arm = i % 4 < 3 ? i % 2 : 2;               // 2 strong arms + a faint third
+        const r = (0.9 + Math.pow(v, 0.72) * 7.4) * ww;
+        const off = (q - 0.5) * (0.5 + r * 0.16) * (arm === 2 ? 2.2 : 1) + (((i * 0.41421) % 1) - 0.5) * 0.25;
+        const a = arm * Math.PI + 1.95 * Math.log(r / ww + 0.35) * 1.9 + off / (r + 0.5) + t * 0.5 / Math.sqrt(r + 0.8);
+        x = Math.cos(a) * r * 1.25; z = Math.sin(a) * r; y = (((i * 0.2360679775) % 1) - 0.5) * 0.35;
+      }
+      const tl = 1.0, ct = Math.cos(tl), st = Math.sin(tl);
+      const y1 = y * ct - z * st, z1 = y * st + z * ct;
+      const rz = -0.3, cr = Math.cos(rz), sr = Math.sin(rz);
+      _f.x = x * cr - y1 * sr; _f.y = x * sr + y1 * cr; _f.z = z1 - 0.5; break;
     }
     default: _f.x = 0; _f.y = 0; _f.z = 0;
   }
