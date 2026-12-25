@@ -334,13 +334,13 @@ const vert = /* glsl */`
     float depth = -mv.z;
 
     float boost     = 1.0 + uScrollSpeed * 0.45;
-    float baseSize  = 2.2 + vBrightness * 1.0;
+    float baseSize  = 1.5 + vBrightness * 0.8;
 
     /* In scatter mode, depth-divide makes near particles huge (messy blobs).
        Cap the depth divisor so no particle exceeds ~3.5 px in scatter mode.
        In tunnel mode, bright tube particles grow naturally; dim scatter ones
        stay tiny (≈ distant stars) via the brightness-based size reduction. */
-    float depthDiv  = mix(min(14.0 / depth, 1.9),   /* scatter: capped      */
+    float depthDiv  = mix(min(14.0 / depth, 1.45),   /* scatter: capped      */
                           14.0 / depth,              /* tunnel:  natural     */
                           uTubeBlend);
 
@@ -349,7 +349,7 @@ const vert = /* glsl */`
 
     gl_PointSize = baseSize * boost * depthDiv * dimShrink * uSizeK * mix(1.0, mix(1.3, 1.9, uTubeBlend), uLight);
     /* Hard cap — never exceed 5 px so no particle becomes a beach ball */
-    gl_PointSize = min(gl_PointSize, 5.0);
+    gl_PointSize = clamp(gl_PointSize, 0.9, 3.4);
     gl_Position  = projectionMatrix * mv;
   }
 `;
@@ -586,7 +586,7 @@ const depthLayerVert = /* glsl */`
     pos.y       += uParallax.y;
     vec4  mv     = modelViewMatrix * vec4(pos, 1.0);
     float depth  = max(-mv.z, 0.3);
-    gl_PointSize = min((uSizeBase + vBrightness * 2.0) * (14.0 / depth), 7.0);
+    gl_PointSize = min((uSizeBase + vBrightness * 2.0) * (14.0 / depth), 3.6);
     gl_Position  = projectionMatrix * mv;
   }
 `;
@@ -809,7 +809,7 @@ function Scene() {
     fragmentShader: frag,
     uniforms: {
       uScrollSpeed: { value: 0.0 },
-      uSizeK:       { value: typeof window !== "undefined" && window.innerWidth < 640 ? 0.62 : 1.0 },
+      uSizeK:       { value: typeof window !== "undefined" && window.innerWidth < 640 ? 0.6 : 0.85 },
       uTubeBlend:   { value: 0.0 },
       uLight:       { value: 0.0 },
     },
